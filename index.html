@@ -177,7 +177,7 @@
       </div>
       <button class="sync-pill" onclick="openFamilyModal()">
         <span class="dot" id="syncDot"></span>
-        <span id="familyBadge">Guest Mode (Local)</span>
+        <span id="familyBadge">No Family Code</span>
       </button>
     </div>
 
@@ -241,13 +241,13 @@
   <div class="modal-backdrop" id="familyModal">
     <div class="modal">
       <div class="modal-header">
-        <h3>Family Cloud Sync (Optional)</h3>
+        <h3>Family Code (Optional)</h3>
         <button class="close-btn" onclick="closeModal('familyModal')">&times;</button>
       </div>
       <p style="font-size:0.9rem;color:var(--muted);line-height:1.45;margin-top:0;">
-        Enter a <strong>Family Code</strong> (e.g., <code>COXFAM</code>) to sync custom word lists, 3-star mastery, and daily practice reports between your phone and the kids' tablets. Leave blank to save only on this device.
+        Anyone can tap <strong>Guest</strong> and just play, with no setup. Progress is saved only in this browser. Enter a <strong>Family Code</strong> (e.g., <code>COXFAM</code>) to save your kids' progress, custom word lists, and practice reports to the cloud so they sync across your phone and the kids' tablets. Kids you add without a code stay on this device until you join a family.
       </p>
-      <input type="text" id="familyCodeInput" placeholder="Enter Family Code (or leave blank)" maxlength="24" />
+      <input type="text" id="familyCodeInput" placeholder="Family Code" maxlength="24" />
       <div style="display:flex;gap:10px;justify-content:flex-end;">
         <button class="btn btn-secondary" onclick="clearFamilyCode()">Use Local Only</button>
         <button class="btn btn-primary" onclick="saveFamilyCode()">Save &amp; Sync</button>
@@ -290,12 +290,36 @@
     var SUPABASE_URL = "https://pumtkptjztjpmqntzrex.supabase.co";
     var SUPABASE_KEY = "sb_publishable_lc7zRuRoptfWFULLvYEPbw_7aX0wgEW";
 
-    var DEFAULT_KIDS = ["Hailey", "Mikayla"];
+    var GUEST = "__guest__";
+    var APPS = ["math", "words", "prek"];
+
+    // One-time cleanup of the old built-in "Player 1" default name.
+    (function migrateLegacy() {
+      try {
+        var oldKey = function(app) { return "ls_progress_Player 1_" + app; };
+        var guestKey = function(app) { return "ls_progress_" + GUEST + "_" + app; };
+        APPS.forEach(function(app) {
+          var old = localStorage.getItem(oldKey(app));
+          if (old !== null) {
+            if (localStorage.getItem(guestKey(app)) === null) localStorage.setItem(guestKey(app), old);
+            localStorage.removeItem(oldKey(app));
+          }
+        });
+        var kids = JSON.parse(localStorage.getItem("ls_kids") || "[]") || [];
+        var cleaned = kids.filter(function(k) { return k !== "Player 1"; });
+        localStorage.setItem("ls_kids", JSON.stringify(cleaned));
+        if (localStorage.getItem("ls_active_kid") === "Player 1") localStorage.setItem("ls_active_kid", GUEST);
+      } catch (e) {}
+    })();
+
     var state = {
       familyCode: localStorage.getItem("ls_family_code") || "",
-      kids: JSON.parse(localStorage.getItem("ls_kids") || "null") || DEFAULT_KIDS,
-      activeKid: localStorage.getItem("ls_active_kid") || "Hailey"
+      kids: (function() {
+        try { return JSON.parse(localStorage.getItem("ls_kids") || "[]") || []; } catch (e) { return []; }
+      })(),
+      activeKid: localStorage.getItem("ls_active_kid") || GUEST
     };
+    if (state.activeKid !== GUEST && state.kids.indexOf(state.activeKid) === -1) state.activeKid = GUEST;
 
     function saveState() {
       localStorage.setItem("ls_family_code", state.familyCode);
@@ -303,55 +327,72 @@
       localStorage.setItem("ls_active_kid", state.activeKid);
     }
 
+    function nameOf(k) { return k === GUEST ? "Guest" : k; }
+
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, function(m) {
         return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m];
       });
     }
 
+    var PERSON_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/></svg> ';
+
     function renderKids() {
       var container = document.getElementById("kidList");
       container.innerHTML = "";
-      state.kids.forEach(function(kid) {
+
+      function makeBtn(kid) {
         var btn = document.createElement("button");
         btn.className = "kid-btn" + (kid === state.activeKid ? " active" : "");
-        btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/></svg> ' + escapeHtml(kid);
+        btn.innerHTML = PERSON_ICON + escapeHtml(nameOf(kid));
         btn.onclick = function() {
           state.activeKid = kid;
           saveState();
           renderKids();
         };
-        container.appendChild(btn);
-      });
+        return btn;
+      }
+
+      container.appendChild(makeBtn(GUEST));
+      state.kids.forEach(function(kid) { container.appendChild(makeBtn(kid)); });
 
       var addBtn = document.createElement("button");
       addBtn.className = "add-kid-btn";
       addBtn.textContent = "+ Add Kid";
-      addBtn.onclick = function() {
-        var name = prompt("Enter child's name:");
-        if (name && name.trim()) {
-          var clean = name.trim();
-          if (state.kids.indexOf(clean) === -1) state.kids.push(clean);
-          state.activeKid = clean;
-          saveState();
-          renderKids();
-        }
-      };
+      addBtn.onclick = addKid;
       container.appendChild(addBtn);
 
-      document.getElementById("welcomeSub").textContent = "Active learner: " + state.activeKid;
+      var guest = state.activeKid === GUEST;
+      document.getElementById("welcomeSub").textContent = guest ? "Playing as Guest" : "Active learner: " + state.activeKid;
+
       var badge = document.getElementById("familyBadge");
       var dot = document.getElementById("syncDot");
       var statusText = document.getElementById("cloudStatusText");
       if (state.familyCode) {
         badge.textContent = "Family: " + state.familyCode;
         dot.className = "dot online";
-        statusText.textContent = "Cloud Sync + Local Backup Active";
+        statusText.textContent = guest ? "Guest play stays on this device" : "Saving to family cloud + this device";
       } else {
-        badge.textContent = "Guest Mode (Local)";
+        badge.textContent = "No Family Code";
         dot.className = "dot offline";
         statusText.textContent = "Saved on this device only";
       }
+    }
+
+    function addKid() {
+      var name = prompt("Enter child's name:");
+      if (!name || !name.trim()) return;
+      var clean = name.trim();
+      var existing = state.kids.filter(function(k) { return k.toLowerCase() === clean.toLowerCase(); })[0];
+      if (existing) {
+        clean = existing;
+      } else {
+        state.kids.push(clean);
+        if (state.familyCode) pushProfile(clean);
+      }
+      state.activeKid = clean;
+      saveState();
+      renderKids();
     }
 
     function openFamilyModal() {
@@ -379,18 +420,61 @@
       closeModal("familyModal");
     }
 
+    function sbHeaders(extra) {
+      var h = {
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY,
+        "Content-Type": "application/json"
+      };
+      if (extra) Object.keys(extra).forEach(function(k) { h[k] = extra[k]; });
+      return h;
+    }
+
     function sbFetch(path) {
-      return fetch(SUPABASE_URL + "/rest/v1/" + path, {
-        headers: {
-          "apikey": SUPABASE_KEY,
-          "Authorization": "Bearer " + SUPABASE_KEY,
-          "Content-Type": "application/json"
-        }
-      }).then(function(res) {
-        if (!res.ok) throw new Error("Supabase error");
-        return res.text();
-      }).then(function(text) {
-        return text ? JSON.parse(text) : [];
+      return fetch(SUPABASE_URL + "/rest/v1/" + path, { headers: sbHeaders() })
+        .then(function(res) {
+          if (!res.ok) throw new Error("Supabase error");
+          return res.text();
+        }).then(function(text) {
+          return text ? JSON.parse(text) : [];
+        });
+    }
+
+    function sbUpsert(row) {
+      return fetch(SUPABASE_URL + "/rest/v1/suite_progress", {
+        method: "POST",
+        headers: sbHeaders({ "Prefer": "resolution=merge-duplicates" }),
+        body: JSON.stringify(row)
+      }).catch(function() {});
+    }
+
+    // A "profile" row records that a kid exists in the family, even before any games are played.
+    function pushProfile(kid) {
+      if (!state.familyCode || kid === GUEST) return Promise.resolve();
+      return sbUpsert({
+        id: state.familyCode + "_" + kid + "_profile",
+        family_code: state.familyCode,
+        kid_name: kid,
+        app_type: "profile",
+        mastery: {},
+        daily_logs: {},
+        updated_at: new Date().toISOString()
+      });
+    }
+
+    function pushLocalProgress(kid, app) {
+      var raw = localStorage.getItem("ls_progress_" + kid + "_" + app);
+      if (!raw) return Promise.resolve();
+      var data;
+      try { data = JSON.parse(raw); } catch (e) { return Promise.resolve(); }
+      return sbUpsert({
+        id: state.familyCode + "_" + kid + "_" + app,
+        family_code: state.familyCode,
+        kid_name: kid,
+        app_type: app,
+        mastery: data.mastery || {},
+        daily_logs: data.daily_logs || {},
+        updated_at: new Date().toISOString()
       });
     }
 
@@ -398,16 +482,33 @@
       if (!state.familyCode) return Promise.resolve();
       return sbFetch("suite_progress?family_code=eq." + encodeURIComponent(state.familyCode))
         .then(function(rows) {
-          var foundKids = state.kids.slice();
+          var cloudKids = [];
           rows.forEach(function(r) {
-            if (r.kid_name && foundKids.indexOf(r.kid_name) === -1) foundKids.push(r.kid_name);
-            var localKey = "ls_progress_" + r.kid_name + "_" + r.app_type;
-            localStorage.setItem(localKey, JSON.stringify({
-              mastery: r.mastery || {},
-              daily_logs: r.daily_logs || {}
-            }));
+            var kid = r.kid_name;
+            if (!kid || kid === "Player 1" || kid === GUEST) return;
+            if (cloudKids.indexOf(kid) === -1) cloudKids.push(kid);
+            if (APPS.indexOf(r.app_type) !== -1) {
+              localStorage.setItem("ls_progress_" + kid + "_" + r.app_type, JSON.stringify({
+                mastery: r.mastery || {},
+                daily_logs: r.daily_logs || {}
+              }));
+            }
           });
-          state.kids = foundKids;
+
+          // Kids added on this device before joining the family get uploaded so they sync everywhere.
+          state.kids.forEach(function(kid) {
+            if (cloudKids.indexOf(kid) === -1) {
+              pushProfile(kid);
+              APPS.forEach(function(app) { pushLocalProgress(kid, app); });
+            }
+          });
+
+          cloudKids.forEach(function(kid) {
+            if (state.kids.indexOf(kid) === -1) state.kids.push(kid);
+          });
+          if (state.activeKid !== GUEST && state.kids.indexOf(state.activeKid) === -1) {
+            state.activeKid = GUEST;
+          }
           saveState();
           renderKids();
         })
@@ -429,10 +530,10 @@
     function renderReportTabs(selectedKid) {
       var tabs = document.getElementById("reportKidTabs");
       tabs.innerHTML = "";
-      state.kids.forEach(function(k) {
+      [GUEST].concat(state.kids).forEach(function(k) {
         var b = document.createElement("button");
         b.className = "kid-btn" + (k === selectedKid ? " active" : "");
-        b.textContent = k;
+        b.textContent = nameOf(k);
         b.onclick = function() { renderReportTabs(k); };
         tabs.appendChild(b);
       });
@@ -448,7 +549,7 @@
     }
 
     function loadKidReport(kid) {
-      document.getElementById("progressTitle").textContent = kid + "'s Progress Report";
+      document.getElementById("progressTitle").textContent = nameOf(kid) + (kid === GUEST ? " Progress (this device)" : "'s Progress Report");
       var math = getLocalProgress(kid, "math");
       var words = getLocalProgress(kid, "words");
       var prek = getLocalProgress(kid, "prek");
@@ -483,9 +584,9 @@
       collectLogs(prek.daily_logs, "Pre-K Counting");
 
       rows.sort(function(a, b) { return b.date.localeCompare(a.date); });
-      const tbody = document.getElementById("progressTableBody");
+      var tbody = document.getElementById("progressTableBody");
       if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No practice sessions recorded yet for ' + escapeHtml(kid) + '.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No practice sessions recorded yet for ' + escapeHtml(nameOf(kid)) + '.</td></tr>';
         return;
       }
       tbody.innerHTML = rows.map(function(r) {

@@ -237,7 +237,7 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
         Home Hub
       </a>
-      <div class="kid-pill" id="activeKidLabel">Learner: Hailey</div>
+      <div class="kid-pill" id="activeKidLabel">Playing as Guest</div>
     </div>
 
     <div class="controls-bar">
@@ -393,9 +393,15 @@
     var SUPABASE_URL = "https://pumtkptjztjpmqntzrex.supabase.co";
     var SUPABASE_KEY = "sb_publishable_lc7zRuRoptfWFULLvYEPbw_7aX0wgEW";
 
-    var activeKid = localStorage.getItem("ls_active_kid") || "Hailey";
+    var GUEST = "__guest__";
+    var activeKid = localStorage.getItem("ls_active_kid") || GUEST;
+    if (activeKid === "Player 1") activeKid = GUEST; // legacy default name
     var familyCode = localStorage.getItem("ls_family_code") || "";
-    document.getElementById("activeKidLabel").textContent = "Learner: " + activeKid;
+    var isGuest = (activeKid === GUEST);
+    var kidName = isGuest ? "Guest" : activeKid;
+    // Family-code cloud saving only applies to named kids; guest play stays on this device.
+    var cloudOn = !!familyCode && !isGuest;
+    document.getElementById("activeKidLabel").textContent = isGuest ? "Playing as Guest" : "Learner: " + activeKid;
 
     var progressKey = "ls_progress_" + activeKid + "_math";
     var progressData = JSON.parse(localStorage.getItem(progressKey) || "null") || { mastery: {}, daily_logs: {} };
@@ -443,7 +449,7 @@
 
     function saveProgress() {
       localStorage.setItem(progressKey, JSON.stringify(progressData));
-      if (familyCode) {
+      if (cloudOn) {
         var rowId = familyCode + "_" + activeKid + "_math";
         fetch(SUPABASE_URL + "/rest/v1/suite_progress", {
           method: "POST",
@@ -850,7 +856,7 @@
     }
 
     function openMasteryModal() {
-      document.getElementById("masteryModalTitle").textContent = activeKid + "'s Mastery (Up to " + cfg.maxNum + ")";
+      document.getElementById("masteryModalTitle").textContent = kidName + "'s Mastery (Up to " + cfg.maxNum + ")";
       document.getElementById("masteryModal").classList.add("open");
       renderMasteryGrid("all");
     }
@@ -872,7 +878,7 @@
     }
 
     function resetMastery() {
-      if (confirm("Reset all mastery stars for " + activeKid + " on this device?")) {
+      if (confirm("Reset all mastery stars for " + kidName + " on this device?")) {
         progressData.mastery = {};
         saveProgress();
         renderMasteryGrid("all");

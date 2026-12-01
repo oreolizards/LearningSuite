@@ -15,7 +15,7 @@
       --green: #10b981;
       --amber: #f59e0b;
       --red: #ef4444;
-      --border: #f1f5f9;
+      --border: #e2e8f0;
       --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -46,19 +46,27 @@
     }
 
     .controls-bar {
-      background: var(--card); border-radius: 18px; padding: 10px 12px;
-      box-shadow: var(--shadow); display: flex; flex-wrap: wrap;
-      gap: 8px; align-items: center; justify-content: space-between;
-      margin-bottom: 12px;
+      background: var(--card); border-radius: 18px; padding: 12px;
+      box-shadow: var(--shadow); margin-bottom: 12px;
     }
-    select {
-      padding: 9px 12px; border-radius: 12px; border: 2px solid #e2e8f0;
-      font-weight: 800; font-size: 0.9rem; background: #fff; color: var(--text);
-      max-width: 240px;
+    .controls-top {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 8px;
+    }
+    .chips-row {
+      display: flex; flex-wrap: wrap; gap: 6px;
+    }
+    .list-chip {
+      border: 1.5px solid #cbd5e1; background: #f8fafc; padding: 7px 12px;
+      border-radius: 999px; font-weight: 800; font-size: 0.82rem;
+      color: var(--muted); cursor: pointer;
+    }
+    .list-chip.selected {
+      background: #fce7f3; border-color: var(--primary); color: var(--primary-dark);
     }
     .pill {
-      border: 1.5px solid #e2e8f0; background: #fff; padding: 8px 12px;
-      border-radius: 12px; font-weight: 800; font-size: 0.82rem;
+      border: 1.5px solid #e2e8f0; background: #fff; padding: 7px 11px;
+      border-radius: 10px; font-weight: 800; font-size: 0.8rem;
       color: var(--muted); cursor: pointer;
     }
     .pill.active {
@@ -203,18 +211,24 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
         Home Hub
       </a>
-      <div class="kid-pill" id="activeKidLabel">Learner: Hailey</div>
+      <div class="kid-pill" id="activeKidLabel">Playing as Guest</div>
     </div>
 
     <div class="controls-bar">
-      <select id="listSelect" onchange="changeActiveList()"></select>
-      <button class="pill active" id="celebToggleBtn" onclick="toggleCeleb()">Party: ON</button>
+      <div class="controls-top">
+        <span style="font-size:0.78rem;font-weight:800;color:var(--muted);text-transform:uppercase;">Tap Lists to Mix or Practice Solo:</span>
+        <div style="display:flex;gap:6px;">
+          <button class="pill" onclick="selectAllLists()">Select All</button>
+          <button class="pill active" id="celebToggleBtn" onclick="toggleCeleb()">Party: ON</button>
+        </div>
+      </div>
+      <div class="chips-row" id="listChipsRow"></div>
     </div>
 
     <div class="status-strip">
       <div class="status-box" onclick="openListsModal()">
         <div class="status-val" id="listCountDisplay">0 Words</div>
-        <div class="status-lbl">Active List</div>
+        <div class="status-lbl">Active Pool</div>
       </div>
       <div class="status-box">
         <div class="status-val" id="streakDisplay">0 / 10</div>
@@ -279,7 +293,7 @@
         <button class="action-btn primary" style="width:100%;padding:12px;" onclick="createNewList()">Save Word List</button>
       </div>
 
-      <div style="font-weight:800;font-size:0.88rem;color:var(--muted);margin-bottom:8px;text-transform:uppercase;">Available Lists</div>
+      <div style="font-weight:800;font-size:0.88rem;color:var(--muted);margin-bottom:8px;text-transform:uppercase;">Available Lists (Check multiple to mix)</div>
       <div id="savedListsContainer"></div>
     </div>
   </div>
@@ -292,7 +306,7 @@
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <span style="font-size:0.85rem;color:var(--muted);font-weight:700;">3 Got-Its = Mastered (low-frequency review)</span>
-        <button class="pill" style="background:#fee2e2;color:#b91c1c;border:none;" onclick="resetMastery()">Reset List Stars</button>
+        <button class="pill" style="background:#fee2e2;color:#b91c1c;border:none;" onclick="resetMastery()">Reset Active Stars</button>
       </div>
       <div class="mastery-grid" id="masteryGrid"></div>
     </div>
@@ -324,9 +338,15 @@
     var SUPABASE_URL = "https://pumtkptjztjpmqntzrex.supabase.co";
     var SUPABASE_KEY = "sb_publishable_lc7zRuRoptfWFULLvYEPbw_7aX0wgEW";
 
-    var activeKid = localStorage.getItem("ls_active_kid") || "Hailey";
+    var GUEST = "__guest__";
+    var activeKid = localStorage.getItem("ls_active_kid") || GUEST;
+    if (activeKid === "Player 1") activeKid = GUEST; // legacy default name
     var familyCode = localStorage.getItem("ls_family_code") || "";
-    document.getElementById("activeKidLabel").textContent = "Learner: " + activeKid;
+    var isGuest = (activeKid === GUEST);
+    var kidName = isGuest ? "Guest" : activeKid;
+    // Family-code cloud saving only applies to named kids; guest play stays on this device.
+    var cloudOn = !!familyCode && !isGuest;
+    document.getElementById("activeKidLabel").textContent = isGuest ? "Playing as Guest" : "Learner: " + activeKid;
 
     var progressKey = "ls_progress_" + activeKid + "_words";
     var progressData = JSON.parse(localStorage.getItem(progressKey) || "null") || { mastery: {}, daily_logs: {} };
@@ -334,14 +354,14 @@
     var STARTER_LISTS = [
       {
         id: "starter_grade1",
-        kid_name: "Hailey",
+        kid_name: "",
         title: "1st Grade Starter Words",
         words: ["after","again","any","ask","because","could","every","fly","from","give","going","had","has","her","him","his","how","just","know","let","live","may","of","old","once","open","over","put","round","some","stop","take","thank","them","then","think","walk","were","when"],
         is_shared: true
       },
       {
         id: "starter_prek",
-        kid_name: "Mikayla",
+        kid_name: "",
         title: "Pre-K Starter Words",
         words: ["a","and","away","big","blue","can","come","down","find","for","funny","go","help","here","I","in","is","it","jump","little","look","make","me","my","not","one","play","red","run","said","see","the","three","to","two","up","we","where","yellow","you"],
         is_shared: true
@@ -349,7 +369,7 @@
     ];
 
     var allLists = JSON.parse(localStorage.getItem("ls_word_lists") || "null") || STARTER_LISTS.slice();
-    var activeListId = localStorage.getItem("ls_active_wordlist_" + activeKid) || (activeKid === "Mikayla" ? "starter_prek" : "starter_grade1");
+    var selectedListIds = JSON.parse(localStorage.getItem("ls_selected_wordlists_" + activeKid) || "null") || ["starter_grade1"];
 
     var currentWord = "";
     var wordStartTime = Date.now();
@@ -368,9 +388,13 @@
       });
     }
 
+    function saveSelectedLists() {
+      localStorage.setItem("ls_selected_wordlists_" + activeKid, JSON.stringify(selectedListIds));
+    }
+
     function saveProgress() {
       localStorage.setItem(progressKey, JSON.stringify(progressData));
-      if (familyCode) {
+      if (cloudOn) {
         var rowId = familyCode + "_" + activeKid + "_words";
         fetch(SUPABASE_URL + "/rest/v1/suite_progress", {
           method: "POST",
@@ -417,42 +441,74 @@
         });
         allLists = Object.values(map);
         localStorage.setItem("ls_word_lists", JSON.stringify(allLists));
-        populateListDropdown();
+        renderListChips();
       })
       .catch(function() {});
     }
 
-    function populateListDropdown() {
-      var sel = document.getElementById("listSelect");
-      sel.innerHTML = "";
-      allLists.forEach(function(l) {
-        var opt = document.createElement("option");
-        opt.value = l.id;
-        var prefix = l.kid_name ? ("[" + l.kid_name + "] ") : "";
-        var sharedTag = l.is_shared ? " (Shared)" : "";
-        opt.textContent = prefix + l.title + sharedTag;
-        sel.appendChild(opt);
+    function renderListChips() {
+      selectedListIds = selectedListIds.filter(function(id) {
+        return allLists.some(function(l) { return l.id === id; });
       });
-      if (!allLists.some(function(l) { return l.id === activeListId; })) {
-        activeListId = allLists[0].id;
+      if (!selectedListIds.length && allLists.length) {
+        selectedListIds = [allLists[0].id];
       }
-      sel.value = activeListId;
+      saveSelectedLists();
+
+      var row = document.getElementById("listChipsRow");
+      row.innerHTML = "";
+      allLists.forEach(function(l) {
+        var isSel = selectedListIds.indexOf(l.id) !== -1;
+        var btn = document.createElement("button");
+        btn.className = "list-chip" + (isSel ? " selected" : "");
+        var prefix = l.kid_name ? (l.kid_name + ": ") : "";
+        btn.textContent = (isSel ? "[x] " : "") + prefix + l.title;
+        btn.onclick = function() {
+          toggleListSelection(l.id);
+        };
+        row.appendChild(btn);
+      });
       pickNextWord();
     }
 
-    function changeActiveList() {
-      activeListId = document.getElementById("listSelect").value;
-      localStorage.setItem("ls_active_wordlist_" + activeKid, activeListId);
-      pickNextWord();
+    function toggleListSelection(id) {
+      var idx = selectedListIds.indexOf(id);
+      if (idx !== -1) {
+        if (selectedListIds.length === 1) return;
+        selectedListIds.splice(idx, 1);
+      } else {
+        selectedListIds.push(id);
+      }
+      saveSelectedLists();
+      renderListChips();
     }
 
-    function getActiveList() {
-      return allLists.find(function(l) { return l.id === activeListId; }) || allLists[0];
+    function selectAllLists() {
+      selectedListIds = allLists.map(function(l) { return l.id; });
+      saveSelectedLists();
+      renderListChips();
+    }
+
+    function getCombinedWords() {
+      var seen = {};
+      var combined = [];
+      allLists.forEach(function(l) {
+        if (selectedListIds.indexOf(l.id) !== -1 && Array.isArray(l.words)) {
+          l.words.forEach(function(w) {
+            var clean = String(w).trim();
+            var low = clean.toLowerCase();
+            if (clean && !seen[low]) {
+              seen[low] = true;
+              combined.push(clean);
+            }
+          });
+        }
+      });
+      return combined.length ? combined : ["the"];
     }
 
     function pickNextWord() {
-      var list = getActiveList();
-      var words = list && list.words && list.words.length ? list.words : ["the"];
+      var words = getCombinedWords();
       document.getElementById("listCountDisplay").textContent = words.length + " Words";
 
       var unmastered = [];
@@ -533,7 +589,7 @@
     }
 
     function openListsModal() {
-      document.getElementById("listsModalTitle").textContent = "Word Lists (" + activeKid + ")";
+      document.getElementById("listsModalTitle").textContent = "Word Lists (" + kidName + ")";
       document.getElementById("listsModal").classList.add("open");
       renderSavedLists();
     }
@@ -542,23 +598,32 @@
       var box = document.getElementById("savedListsContainer");
       box.innerHTML = allLists.map(function(l) {
         var canDelete = l.id.indexOf("starter_") !== 0;
+        var isSel = selectedListIds.indexOf(l.id) !== -1;
         return '<div class="list-item">' +
-          '<div>' +
-            '<div style="font-weight:800;">' + escapeHtml(l.title) + (l.is_shared ? ' <span class="tag-shared">Shared</span>' : '') + '</div>' +
-            '<div style="font-size:0.8rem;color:var(--muted);">' + (l.kid_name ? escapeHtml(l.kid_name) + ' &bull; ' : '') + l.words.length + ' words</div>' +
-          '</div>' +
+          '<label style="display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;">' +
+            '<input type="checkbox" ' + (isSel ? 'checked' : '') + ' onchange="toggleListFromModal(\'' + l.id + '\')" style="width:20px;height:20px;" />' +
+            '<div>' +
+              '<div style="font-weight:800;">' + escapeHtml(l.title) + (l.is_shared ? ' <span class="tag-shared">Shared</span>' : '') + '</div>' +
+              '<div style="font-size:0.8rem;color:var(--muted);">' + (l.kid_name ? escapeHtml(l.kid_name) + ' &bull; ' : '') + l.words.length + ' words</div>' +
+            '</div>' +
+          '</label>' +
           '<div style="display:flex;gap:6px;">' +
-            '<button class="pill active" onclick="selectListFromModal(\'' + l.id + '\')">Practice</button>' +
+            '<button class="pill active" onclick="soloListFromModal(\'' + l.id + '\')">Solo</button>' +
             (canDelete ? '<button class="pill" style="color:#b91c1c;" onclick="deleteList(\'' + l.id + '\')">Del</button>' : '') +
           '</div>' +
         '</div>';
       }).join("");
     }
 
-    function selectListFromModal(id) {
-      activeListId = id;
-      localStorage.setItem("ls_active_wordlist_" + activeKid, activeListId);
-      populateListDropdown();
+    function toggleListFromModal(id) {
+      toggleListSelection(id);
+      renderSavedLists();
+    }
+
+    function soloListFromModal(id) {
+      selectedListIds = [id];
+      saveSelectedLists();
+      renderListChips();
       closeModal("listsModal");
     }
 
@@ -574,7 +639,7 @@
       var newObj = {
         id: "list_" + Date.now(),
         family_code: familyCode || null,
-        kid_name: activeKid,
+        kid_name: isGuest ? null : activeKid,
         title: title,
         words: words,
         is_shared: isShared,
@@ -582,8 +647,8 @@
       };
       allLists.push(newObj);
       localStorage.setItem("ls_word_lists", JSON.stringify(allLists));
-      activeListId = newObj.id;
-      localStorage.setItem("ls_active_wordlist_" + activeKid, activeListId);
+      selectedListIds = [newObj.id];
+      saveSelectedLists();
 
       if (familyCode || isShared) {
         fetch(SUPABASE_URL + "/rest/v1/suite_lists", {
@@ -601,7 +666,7 @@
       document.getElementById("newListTitle").value = "";
       document.getElementById("newListWords").value = "";
       document.getElementById("shareListCheck").checked = false;
-      populateListDropdown();
+      renderListChips();
       renderSavedLists();
     }
 
@@ -618,16 +683,16 @@
           }
         }).catch(function() {});
       }
-      populateListDropdown();
+      renderListChips();
       renderSavedLists();
     }
 
     function openMasteryModal() {
-      var list = getActiveList();
-      document.getElementById("masteryModalTitle").textContent = activeKid + ": " + list.title;
+      var words = getCombinedWords();
+      document.getElementById("masteryModalTitle").textContent = kidName + ": Active Pool (" + words.length + " words)";
       document.getElementById("masteryModal").classList.add("open");
       var grid = document.getElementById("masteryGrid");
-      grid.innerHTML = list.words.map(function(w) {
+      grid.innerHTML = words.map(function(w) {
         var s = progressData.mastery[w.toLowerCase()] || 0;
         var cls = s >= 3 ? "word-cell m3" : (s > 0 ? "word-cell m12" : "word-cell");
         var starsTxt = "";
@@ -637,9 +702,9 @@
     }
 
     function resetMastery() {
-      var list = getActiveList();
-      if (confirm("Reset mastery stars for all words in '" + list.title + "'?")) {
-        list.words.forEach(function(w) {
+      var words = getCombinedWords();
+      if (confirm("Reset mastery stars for all words in the currently selected lists?")) {
+        words.forEach(function(w) {
           delete progressData.mastery[w.toLowerCase()];
         });
         saveProgress();
@@ -667,7 +732,7 @@
       document.getElementById(id).classList.remove("open");
     }
 
-    populateListDropdown();
+    renderListChips();
     syncListsFromCloud();
   </script>
 </body>

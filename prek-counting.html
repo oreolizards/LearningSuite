@@ -14,8 +14,8 @@
       --primary-dark: #065f46;
       --amber: #f59e0b;
       --red: #ef4444;
-      --pink: #ec4899;
       --sky: #0284c7;
+      --pink: #db2777;
       --border: #d1fae5;
       --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
     }
@@ -80,28 +80,33 @@
       background: var(--card); border-radius: 26px; padding: 20px 16px;
       box-shadow: var(--shadow); text-align: center; margin-bottom: 14px;
     }
+    .stars-row {
+      display: flex; justify-content: center; gap: 6px; margin-bottom: 8px;
+    }
+    .star-icon { color: #cbd5e1; }
+    .star-icon.earned { color: var(--amber); }
+
     .prompt-text {
-      font-size: 1.25rem; font-weight: 900; color: var(--text);
-      margin-bottom: 12px;
+      font-size: 1.15rem; font-weight: 800; color: var(--text); margin-bottom: 14px;
     }
 
-    .items-stage {
+    .objects-stage {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       align-items: center;
       gap: 14px;
-      min-height: 170px;
+      min-height: 150px;
       padding: 16px;
       background: #f8fafc;
+      border: 2px dashed #cbd5e1;
       border-radius: 20px;
-      border: 2px dashed #a7f3d0;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
     .count-item {
       position: relative;
-      width: 66px;
-      height: 66px;
+      width: 68px;
+      height: 68px;
       border-radius: 18px;
       background: #fff;
       border: 2.5px solid #e2e8f0;
@@ -113,9 +118,9 @@
       box-shadow: 0 4px 10px rgba(0,0,0,0.04);
     }
     .count-item:active { transform: scale(0.92); }
-    .count-item.counted {
+    .count-item.tapped {
       border-color: var(--primary);
-      background: #ecfdf5;
+      background: #d1fae5;
       transform: scale(1.06);
     }
     .count-badge {
@@ -127,18 +132,19 @@
       border-radius: 50%;
       background: var(--primary);
       color: #fff;
-      font-size: 0.85rem;
       font-weight: 900;
-      display: flex;
+      font-size: 0.85rem;
+      display: none;
       align-items: center;
       justify-content: center;
       box-shadow: 0 2px 6px rgba(0,0,0,0.2);
     }
+    .count-item.tapped .count-badge { display: flex; }
 
     .feedback-msg {
-      min-height: 26px;
-      font-weight: 800;
-      font-size: 1rem;
+      min-height: 28px;
+      font-weight: 900;
+      font-size: 1.05rem;
       margin-bottom: 12px;
       color: var(--muted);
     }
@@ -164,23 +170,18 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.04);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
       transition: transform 0.12s ease;
     }
     .num-btn:active { transform: scale(0.96); }
-    .num-btn.correct {
-      background: #d1fae5; border-color: var(--primary); color: var(--primary-dark);
-    }
-    .num-btn.wrong {
-      background: #fee2e2; border-color: var(--red); color: #991b1b;
-    }
-    .num-digit { font-size: 2.2rem; font-weight: 900; line-height: 1; }
-    .dots-hint {
-      display: flex; flex-wrap: wrap; justify-content: center;
-      gap: 4px; max-width: 90px; min-height: 12px;
+    .num-btn.correct { background: #d1fae5; border-color: var(--primary); color: var(--primary-dark); }
+    .num-btn.wrong { background: #fee2e2; border-color: var(--red); color: #991b1b; }
+    .num-big { font-size: 2.2rem; font-weight: 900; line-height: 1; }
+    .dots-wrap {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 90px;
     }
     .hint-dot {
-      width: 7px; height: 7px; border-radius: 50%; background: #94a3b8;
+      width: 8px; height: 8px; border-radius: 50%; background: var(--sky);
     }
 
     .bottom-bar {
@@ -197,25 +198,19 @@
     /* Celebration */
     .celebration-layer {
       position: fixed; inset: 0; pointer-events: none; z-index: 100;
-      display: flex; align-items: center; justify-content: center;
-      overflow: hidden;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
     }
     .celeb-banner {
       background: rgba(255,255,255,0.97); border: 4px solid var(--primary);
-      border-radius: 26px; padding: 24px 30px; text-align: center;
+      border-radius: 26px; padding: 22px 28px; text-align: center;
       box-shadow: 0 20px 50px rgba(0,0,0,0.25);
-      animation: popIn 0.35s ease;
-    }
-    @keyframes popIn {
-      0% { transform: scale(0.5); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
     }
     .particle {
       position: absolute;
-      animation: floatUp 1.8s ease-out forwards;
+      animation: floatUp 1.7s ease-out forwards;
     }
     @keyframes floatUp {
-      0% { transform: translateY(40vh) scale(0.6) rotate(0deg); opacity: 1; }
+      0% { transform: translateY(35vh) scale(0.6) rotate(0deg); opacity: 1; }
       100% { transform: translateY(-45vh) scale(1.2) rotate(360deg); opacity: 0; }
     }
 
@@ -240,14 +235,14 @@
       background: #f1f5f9; font-size: 1.2rem; font-weight: 800; cursor: pointer;
     }
     .mastery-grid {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 12px;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px;
     }
     .num-cell {
-      border: 2px solid #e2e8f0; border-radius: 14px; padding: 12px 6px;
-      text-align: center; font-weight: 900; font-size: 1.2rem; background: #f8fafc;
+      border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 12px 4px;
+      text-align: center; font-weight: 900; font-size: 1.15rem; background: #f8fafc;
     }
     .num-cell.m3 { background: #fef3c7; border-color: var(--amber); }
-    .num-cell.m12 { background: #d1fae5; border-color: var(--primary); }
+    .num-cell.m12 { background: #d1fae5; border-color: #6ee7b7; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     th, td { padding: 9px 6px; border-bottom: 1px solid #e2e8f0; text-align: left; }
     th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
@@ -262,24 +257,21 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
         Home Hub
       </a>
-      <div class="kid-pill" id="activeKidLabel">Learner: Mikayla</div>
+      <div class="kid-pill" id="activeKidLabel">Playing as Guest</div>
     </div>
 
     <div class="controls-bar">
       <div class="pill-group">
-        <button class="pill active" id="range5Btn" onclick="setMaxCount(5)">Numbers 1-5</button>
-        <button class="pill" id="range10Btn" onclick="setMaxCount(10)">Numbers 1-10</button>
+        <button class="pill active" id="range5Btn" onclick="setMaxRange(5)">1 to 5</button>
+        <button class="pill" id="range10Btn" onclick="setMaxRange(10)">1 to 10</button>
       </div>
-      <div class="pill-group">
-        <button class="pill active" id="dotsOnBtn" onclick="setDotHints(true)">Dot Hints: ON</button>
-        <button class="pill" id="dotsOffBtn" onclick="setDotHints(false)">Hints: OFF</button>
-      </div>
+      <button class="pill active" id="dotsToggleBtn" onclick="toggleDots()" style="border:1.5px solid #e2e8f0;">Dot Hints: ON</button>
       <button class="pill active" id="celebToggleBtn" onclick="toggleCeleb()" style="border:1.5px solid #e2e8f0;">Party: ON</button>
     </div>
 
     <div class="status-strip">
       <div class="status-box">
-        <div class="status-val" id="tappedDisplay">0</div>
+        <div class="status-val" id="tappedCounter">0</div>
         <div class="status-lbl">Tapped Count</div>
       </div>
       <div class="status-box">
@@ -288,14 +280,18 @@
       </div>
       <div class="status-box" onclick="openMasteryModal()">
         <div class="status-val" id="masteryCountDisplay">0 / 5</div>
-        <div class="status-lbl">Number Stars</div>
+        <div class="status-lbl">Mastered (3*)</div>
       </div>
     </div>
 
     <div class="game-card">
+      <div class="stars-row" id="numStars"></div>
       <div class="prompt-text" id="promptText">Tap each star to count, then pick the number!</div>
-      <div class="items-stage" id="itemsStage"></div>
-      <div class="feedback-msg" id="feedbackMsg">Tap the pictures above to count them!</div>
+
+      <div class="objects-stage" id="objectsStage"></div>
+
+      <div class="feedback-msg" id="feedbackMsg">How many do you see?</div>
+
       <div class="choices-grid" id="choicesGrid"></div>
     </div>
 
@@ -318,7 +314,7 @@
         <button class="close-btn" onclick="closeModal('masteryModal')">&times;</button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:0.85rem;color:var(--muted);font-weight:700;">3 Matches = 3-Star Number Mastery</span>
+        <span style="font-size:0.85rem;color:var(--muted);font-weight:700;">3 First-Try Matches = Mastered</span>
         <button class="pill" style="background:#fee2e2;color:#b91c1c;" onclick="resetMastery()">Reset Stars</button>
       </div>
       <div class="mastery-grid" id="masteryGrid"></div>
@@ -328,7 +324,7 @@
   <div class="modal-backdrop" id="reportModal">
     <div class="modal">
       <div class="modal-head">
-        <h3>Daily Pre-K Counting Report</h3>
+        <h3>Daily Counting Report</h3>
         <button class="close-btn" onclick="closeModal('reportModal')">&times;</button>
       </div>
       <div style="overflow-x:auto;">
@@ -337,8 +333,8 @@
             <tr>
               <th>Date</th>
               <th>Minutes</th>
-              <th>Matched</th>
-              <th>Extra Tries</th>
+              <th>Right</th>
+              <th>Try Agains</th>
             </tr>
           </thead>
           <tbody id="reportTableBody"></tbody>
@@ -351,61 +347,61 @@
     var SUPABASE_URL = "https://pumtkptjztjpmqntzrex.supabase.co";
     var SUPABASE_KEY = "sb_publishable_lc7zRuRoptfWFULLvYEPbw_7aX0wgEW";
 
-    var activeKid = localStorage.getItem("ls_active_kid") || "Mikayla";
+    var GUEST = "__guest__";
+    var activeKid = localStorage.getItem("ls_active_kid") || GUEST;
+    if (activeKid === "Player 1") activeKid = GUEST; // legacy default name
     var familyCode = localStorage.getItem("ls_family_code") || "";
-    document.getElementById("activeKidLabel").textContent = "Learner: " + activeKid;
+    var isGuest = (activeKid === GUEST);
+    var kidName = isGuest ? "Guest" : activeKid;
+    // Family-code cloud saving only applies to named kids; guest play stays on this device.
+    var cloudOn = !!familyCode && !isGuest;
+    document.getElementById("activeKidLabel").textContent = isGuest ? "Playing as Guest" : "Learner: " + activeKid;
 
     var progressKey = "ls_progress_" + activeKid + "_prek";
     var progressData = JSON.parse(localStorage.getItem(progressKey) || "null") || { mastery: {}, daily_logs: {} };
 
     var cfg = {
-      maxCount: 5,
-      dotHints: true,
+      maxRange: 5,
+      showDots: true,
       celebOn: true
     };
 
     var THEMES = [
       {
         name: "stars",
-        label: "star",
         color: "#f59e0b",
-        svg: '<svg width="36" height="36" viewBox="0 0 24 24" fill="#f59e0b"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
-      },
-      {
-        name: "apples",
-        label: "apple",
-        color: "#ef4444",
-        svg: '<svg width="36" height="36" viewBox="0 0 24 24" fill="#ef4444"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5" stroke="#15803d" stroke-width="2" fill="none"/></svg>'
+        svg: '<svg width="38" height="38" viewBox="0 0 24 24" fill="#f59e0b" stroke="#d97706" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
       },
       {
         name: "hearts",
-        label: "heart",
         color: "#ec4899",
-        svg: '<svg width="36" height="36" viewBox="0 0 24 24" fill="#ec4899"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>'
+        svg: '<svg width="38" height="38" viewBox="0 0 24 24" fill="#ec4899" stroke="#be185d" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>'
+      },
+      {
+        name: "apples",
+        color: "#ef4444",
+        svg: '<svg width="38" height="38" viewBox="0 0 24 24" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"><circle cx="12" cy="14" r="7"/><path d="M12 7c0-3 2-4 4-4" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round"/></svg>'
       },
       {
         name: "fish",
-        label: "fish",
         color: "#0284c7",
-        svg: '<svg width="36" height="36" viewBox="0 0 24 24" fill="#0284c7"><path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/><path d="M18 12v.5"/><path d="M2 8l4 4-4 4V8z"/></svg>'
+        svg: '<svg width="38" height="38" viewBox="0 0 24 24" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.5"><path d="M2 12s4-6 11-6c4 0 7 3 9 6-2 3-5 6-9 6-7 0-11-6-11-6z"/><polygon points="2 12 0 8 0 16 2 12" fill="#0284c7"/></svg>'
       },
       {
-        name: "flowers",
-        label: "flower",
-        color: "#8b5cf6",
-        svg: '<svg width="36" height="36" viewBox="0 0 24 24" fill="#8b5cf6"><circle cx="12" cy="12" r="3" fill="#facc15"/><circle cx="12" cy="5" r="3"/><circle cx="19" cy="12" r="3"/><circle cx="12" cy="19" r="3"/><circle cx="5" cy="12" r="3"/></svg>'
+        name: "suns",
+        color: "#eab308",
+        svg: '<svg width="38" height="38" viewBox="0 0 24 24" fill="#facc15" stroke="#ca8a04" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>'
       }
     ];
 
-    var targetCount = 3;
+    var targetNum = 3;
     var currentTheme = THEMES[0];
-    var tappedNumbers = {};
-    var tapOrderCounter = 0;
-    var questionStartTime = Date.now();
+    var tappedOrder = 0;
     var hadMistake = false;
+    var questionStart = Date.now();
     var streakCount = 0;
     var celebIndex = 0;
-    var lockedRound = false;
+    var locked = false;
 
     function todayKey() {
       var d = new Date();
@@ -414,7 +410,7 @@
 
     function saveProgress() {
       localStorage.setItem(progressKey, JSON.stringify(progressData));
-      if (familyCode) {
+      if (cloudOn) {
         var rowId = familyCode + "_" + activeKid + "_prek";
         fetch(SUPABASE_URL + "/rest/v1/suite_progress", {
           method: "POST",
@@ -437,73 +433,104 @@
       }
     }
 
-    function updateMasteryHeader() {
+    function logAttempt(isRight, elapsedMs) {
+      var day = todayKey();
+      if (!progressData.daily_logs[day]) {
+        progressData.daily_logs[day] = { right: 0, wrong: 0, totalMs: 0 };
+      }
+      if (isRight) {
+        progressData.daily_logs[day].right += 1;
+        progressData.daily_logs[day].totalMs += elapsedMs;
+      } else {
+        progressData.daily_logs[day].wrong += 1;
+      }
+    }
+
+    function updateMasterySummary() {
       var mastered = 0;
-      for (var n = 1; n <= cfg.maxCount; n++) {
+      for (var n = 1; n <= cfg.maxRange; n++) {
         if ((progressData.mastery[String(n)] || 0) >= 3) mastered += 1;
       }
-      document.getElementById("masteryCountDisplay").textContent = mastered + " / " + cfg.maxCount;
+      document.getElementById("masteryCountDisplay").textContent = mastered + " / " + cfg.maxRange;
     }
 
     function nextRound() {
-      lockedRound = false;
+      locked = false;
+      tappedOrder = 0;
       hadMistake = false;
-      tappedNumbers = {};
-      tapOrderCounter = 0;
-      document.getElementById("tappedDisplay").textContent = "0";
-      updateMasteryHeader();
+      questionStart = Date.now();
+      document.getElementById("tappedCounter").textContent = "0";
 
       var unmastered = [];
       var all = [];
-      for (var n = 1; n <= cfg.maxCount; n++) {
+      for (var n = 1; n <= cfg.maxRange; n++) {
         all.push(n);
         if ((progressData.mastery[String(n)] || 0) < 3) unmastered.push(n);
       }
-      var pool = unmastered.length > 0 ? unmastered : all;
-      var pick = pool[Math.floor(Math.random() * pool.length)];
-      if (pool.length > 1 && pick === targetCount) {
-        pick = pool[(pool.indexOf(pick) + 1) % pool.length];
-      }
-      targetCount = pick;
-      currentTheme = THEMES[Math.floor(Math.random() * THEMES.length)];
-      questionStartTime = Date.now();
+      updateMasterySummary();
 
-      document.getElementById("promptText").textContent = "How many " + currentTheme.name + " do you see?";
+      var pool = (unmastered.length > 0 && Math.random() > 0.15) ? unmastered : all;
+      var candidate = pool[Math.floor(Math.random() * pool.length)];
+      if (pool.length > 1 && candidate === targetNum) {
+        candidate = pool[(pool.indexOf(candidate) + 1) % pool.length];
+      }
+      targetNum = candidate;
+      currentTheme = THEMES[Math.floor(Math.random() * THEMES.length)];
+
+      renderRound();
+    }
+
+    function renderRound() {
+      var stars = progressData.mastery[String(targetNum)] || 0;
+      var sRow = document.getElementById("numStars");
+      sRow.innerHTML = "";
+      for (var i = 1; i <= 3; i++) {
+        sRow.innerHTML += '<svg class="star-icon ' + (i <= stars ? 'earned' : '') + '" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+      }
+
+      document.getElementById("promptText").textContent = "Tap each one to count the " + currentTheme.name + "!";
       var fb = document.getElementById("feedbackMsg");
       fb.className = "feedback-msg";
-      fb.textContent = "Tap each one to count, then tap the matching number!";
+      fb.textContent = "How many " + currentTheme.name + " are there?";
 
-      renderStage();
+      var stage = document.getElementById("objectsStage");
+      stage.innerHTML = "";
+      for (var k = 0; k < targetNum; k++) {
+        var item = document.createElement("div");
+        item.className = "count-item";
+        item.innerHTML = currentTheme.svg + '<span class="count-badge"></span>';
+        item.onclick = (function(el) {
+          return function() {
+            if (el.classList.contains("tapped")) {
+              el.classList.remove("tapped");
+              recountBadges();
+            } else {
+              el.classList.add("tapped");
+              recountBadges();
+            }
+          };
+        })(item);
+        stage.appendChild(item);
+      }
+
       renderChoices();
     }
 
-    function renderStage() {
-      var stage = document.getElementById("itemsStage");
-      stage.innerHTML = "";
-      for (var i = 0; i < targetCount; i++) {
-        (function(idx) {
-          var item = document.createElement("div");
-          item.className = "count-item" + (tappedNumbers[idx] ? " counted" : "");
-          item.innerHTML = currentTheme.svg + (tappedNumbers[idx] ? ('<span class="count-badge">' + tappedNumbers[idx] + '</span>') : "");
-          item.onclick = function() {
-            if (lockedRound) return;
-            if (!tappedNumbers[idx]) {
-              tapOrderCounter += 1;
-              tappedNumbers[idx] = tapOrderCounter;
-              document.getElementById("tappedDisplay").textContent = tapOrderCounter;
-              renderStage();
-            }
-          };
-          stage.appendChild(item);
-        })(i);
-      }
+    function recountBadges() {
+      var items = document.querySelectorAll(".count-item.tapped");
+      tappedOrder = items.length;
+      items.forEach(function(el, idx) {
+        el.querySelector(".count-badge").textContent = String(idx + 1);
+      });
+      document.getElementById("tappedCounter").textContent = String(tappedOrder);
     }
 
     function renderChoices() {
       var grid = document.getElementById("choicesGrid");
-      var opts = [targetCount];
-      while (opts.length < 4) {
-        var cand = Math.floor(Math.random() * cfg.maxCount) + 1;
+      var opts = [targetNum];
+      var choiceCount = cfg.maxRange <= 5 ? 3 : 4;
+      while (opts.length < choiceCount) {
+        var cand = Math.floor(Math.random() * cfg.maxRange) + 1;
         if (opts.indexOf(cand) === -1) opts.push(cand);
       }
       opts.sort(function(a, b) { return a - b; });
@@ -513,39 +540,34 @@
         var btn = document.createElement("button");
         btn.className = "num-btn";
         var dotsHtml = "";
-        if (cfg.dotHints) {
-          dotsHtml = '<div class="dots-hint">';
+        if (cfg.showDots) {
+          dotsHtml = '<div class="dots-wrap">';
           for (var d = 0; d < num; d++) dotsHtml += '<span class="hint-dot"></span>';
           dotsHtml += '</div>';
         }
-        btn.innerHTML = '<span class="num-digit">' + num + '</span>' + dotsHtml;
+        btn.innerHTML = '<span class="num-big">' + num + '</span>' + dotsHtml;
         btn.onclick = function() { checkChoice(num, btn); };
         grid.appendChild(btn);
       });
     }
 
-    function checkChoice(num, btnEl) {
-      if (lockedRound) return;
+    function checkChoice(chosen, btnEl) {
+      if (locked) return;
       var fb = document.getElementById("feedbackMsg");
-      var day = todayKey();
-      if (!progressData.daily_logs[day]) {
-        progressData.daily_logs[day] = { right: 0, wrong: 0, totalMs: 0 };
-      }
+      var elapsed = Math.min(30000, Date.now() - questionStart);
 
-      if (num === targetCount) {
-        lockedRound = true;
+      if (chosen === targetNum) {
+        locked = true;
         btnEl.classList.add("correct");
-        var elapsed = Math.min(30000, Date.now() - questionStartTime);
-        progressData.daily_logs[day].right += 1;
-        progressData.daily_logs[day].totalMs += elapsed;
+        logAttempt(!hadMistake, elapsed);
 
-        var key = String(targetCount);
-        var prev = progressData.mastery[key] || 0;
         if (!hadMistake) {
-          progressData.mastery[key] = Math.min(3, prev + 1);
+          var prev = progressData.mastery[String(targetNum)] || 0;
+          progressData.mastery[String(targetNum)] = Math.min(3, prev + 1);
+          fb.textContent = "Yay! You counted " + targetNum + "!";
+        } else {
+          fb.textContent = "Great job finding " + targetNum + "!";
         }
-
-        fb.textContent = "Yay! There are " + targetCount + " " + currentTheme.name + "!";
         fb.className = "feedback-msg good";
 
         streakCount += 1;
@@ -556,26 +578,26 @@
           triggerCelebration();
         }
 
-        setTimeout(nextRound, 950);
+        setTimeout(nextRound, 900);
       } else {
         hadMistake = true;
-        progressData.mastery[String(targetCount)] = 0;
-        progressData.daily_logs[day].wrong += 1;
+        progressData.mastery[String(targetNum)] = 0;
+        logAttempt(false, elapsed);
         saveProgress();
 
         btnEl.classList.add("wrong");
-        fb.textContent = "Not " + num + " — tap each picture to count them again!";
+        fb.textContent = "Not " + chosen + " — tap each picture to count again!";
         fb.className = "feedback-msg bad";
       }
     }
 
     function triggerCelebration() {
       var layer = document.getElementById("celebrationLayer");
-      var titles = ["5 IN A ROW! GREAT COUNTING!", "SUPER STAR COUNTER!", "WAY TO GO!", "NUMBER CHAMPION!"];
+      var titles = ["5 IN A ROW! GREAT COUNTING!", "SUPER COUNTER STAR!", "AWESOME JOB!", "COUNTING CHAMPION!"];
       var title = titles[celebIndex % titles.length];
       celebIndex += 1;
 
-      layer.innerHTML = '<div class="celeb-banner"><div style="font-size:1.4rem;font-weight:900;color:#059669;">' + title + '</div><div style="font-size:0.9rem;font-weight:700;color:#475569;margin-top:4px;">' + streakCount + ' Groups Counted!</div></div>';
+      layer.innerHTML = '<div class="celeb-banner"><div style="font-size:1.35rem;font-weight:900;color:#059669;">' + title + '</div><div style="font-size:0.9rem;font-weight:700;color:#475569;margin-top:4px;">' + streakCount + ' Numbers Matched!</div></div>';
 
       var colors = ["#10b981", "#f59e0b", "#ec4899", "#0ea5e9", "#8b5cf6"];
       for (var i = 0; i < 24; i++) {
@@ -583,26 +605,26 @@
         p.className = "particle";
         p.style.left = Math.random() * 94 + "vw";
         p.style.top = (45 + Math.random() * 35) + "vh";
-        p.style.animationDelay = (Math.random() * 0.35) + "s";
+        p.style.animationDelay = (Math.random() * 0.3) + "s";
         var c = colors[i % colors.length];
         p.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="' + c + '"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
         layer.appendChild(p);
       }
-
-      setTimeout(function() { layer.innerHTML = ""; }, 1800);
+      setTimeout(function() { layer.innerHTML = ""; }, 1750);
     }
 
-    function setMaxCount(n) {
-      cfg.maxCount = n;
-      document.getElementById("range5Btn").className = "pill" + (n === 5 ? " active" : "");
-      document.getElementById("range10Btn").className = "pill" + (n === 10 ? " active" : "");
+    function setMaxRange(r) {
+      cfg.maxRange = r;
+      document.getElementById("range5Btn").className = "pill" + (r === 5 ? " active" : "");
+      document.getElementById("range10Btn").className = "pill" + (r === 10 ? " active" : "");
       nextRound();
     }
 
-    function setDotHints(on) {
-      cfg.dotHints = on;
-      document.getElementById("dotsOnBtn").className = "pill" + (on ? " active" : "");
-      document.getElementById("dotsOffBtn").className = "pill" + (!on ? " active" : "");
+    function toggleDots() {
+      cfg.showDots = !cfg.showDots;
+      var btn = document.getElementById("dotsToggleBtn");
+      btn.textContent = "Dot Hints: " + (cfg.showDots ? "ON" : "OFF");
+      btn.className = "pill" + (cfg.showDots ? " active" : "");
       renderChoices();
     }
 
@@ -614,26 +636,26 @@
     }
 
     function openMasteryModal() {
-      document.getElementById("masteryModalTitle").textContent = activeKid + "'s Number Stars (1-" + cfg.maxCount + ")";
+      document.getElementById("masteryModalTitle").textContent = kidName + "'s Number Mastery (1-" + cfg.maxRange + ")";
       document.getElementById("masteryModal").classList.add("open");
       var grid = document.getElementById("masteryGrid");
       var html = "";
-      for (var n = 1; n <= cfg.maxCount; n++) {
+      for (var n = 1; n <= cfg.maxRange; n++) {
         var s = progressData.mastery[String(n)] || 0;
         var cls = s >= 3 ? "num-cell m3" : (s > 0 ? "num-cell m12" : "num-cell");
         var starsTxt = "";
         for (var i = 0; i < 3; i++) starsTxt += (i < s ? "*" : "-");
-        html += '<div class="' + cls + '"><div>' + n + '</div><div style="color:#d97706;font-size:0.85rem;">' + starsTxt + '</div></div>';
+        html += '<div class="' + cls + '"><div>' + n + '</div><div style="color:#d97706;font-size:0.8rem;">' + starsTxt + '</div></div>';
       }
       grid.innerHTML = html;
     }
 
     function resetMastery() {
-      if (confirm("Reset all number stars for " + activeKid + "?")) {
+      if (confirm("Reset number mastery stars for " + kidName + "?")) {
         progressData.mastery = {};
         saveProgress();
         openMasteryModal();
-        updateMasteryHeader();
+        updateMasterySummary();
       }
     }
 
@@ -642,7 +664,7 @@
       var tbody = document.getElementById("reportTableBody");
       var days = Object.keys(progressData.daily_logs || {}).sort().reverse();
       if (!days.length) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px;">No counting practice logged yet today.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px;">No counting sessions logged yet today.</td></tr>';
         return;
       }
       tbody.innerHTML = days.map(function(d) {

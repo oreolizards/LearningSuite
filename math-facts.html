@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>1st Grade Math Facts</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-dark: #3730a3;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --border: #e2e8f0;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      padding-bottom: 36px;
+      user-select: none;
+    }
+    .container { max-width: 680px; margin: 0 auto; }
+
+    .top-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 10px;
+    }
+    .home-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none; color: var(--text); font-weight: 800;
+      background: var(--card); padding: 8px 14px; border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05); font-size: 0.9rem;
+    }
+    .kid-pill {
+      background: #eef2ff; color: var(--primary-dark); font-weight: 800;
+      padding: 8px 14px; border-radius: 12px; font-size: 0.9rem;
+    }
+
+    .controls-bar {
+      background: var(--card); border-radius: 18px; padding: 10px 12px;
+      box-shadow: var(--shadow); display: flex; flex-wrap: wrap;
+      gap: 8px; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .pill-group {
+      display: inline-flex; background: #f1f5f9; border-radius: 12px; padding: 3px;
+    }
+    .pill {
+      border: none; background: transparent; padding: 7px 11px;
+      border-radius: 9px; font-weight: 800; font-size: 0.82rem;
+      color: var(--muted); cursor: pointer;
+    }
+    .pill.active {
+      background: #fff; color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    .status-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-bottom: 12px;
+    }
+    .status-box {
+      background: var(--card); border-radius: 14px; padding: 10px 12px;
+      box-shadow: 0 4px 12px rgba(15,23,42,0.05); text-align: center;
+      cursor: pointer; border: 1.5px solid transparent;
+    }
+    .status-box:active { border-color: var(--primary); }
+    .status-val { font-size: 1.05rem; font-weight: 900; color: var(--text); }
+    .status-lbl { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+
+    .game-card {
+      background: var(--card); border-radius: 24px; padding: 20px 16px;
+      box-shadow: var(--shadow); text-align: center; position: relative;
+      overflow: hidden; margin-bottom: 12px;
+    }
+    .sprint-banner {
+      display: none; background: #fef3c7; color: #92400e;
+      font-weight: 800; font-size: 0.85rem; padding: 8px 12px;
+      border-radius: 12px; margin-bottom: 12px;
+      justify-content: space-between; align-items: center;
+    }
+    .sprint-banner.active { display: flex; }
+
+    .stars-row {
+      display: flex; justify-content: center; gap: 6px; margin-bottom: 8px;
+    }
+    .star-icon { color: #cbd5e1; transition: color 0.2s; }
+    .star-icon.earned { color: var(--amber); }
+
+    .equation-line {
+      display: flex;
+      flex-wrap: nowrap;
+      white-space: nowrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: clamp(2.1rem, 8.5vw, 3.6rem);
+      font-weight: 900;
+      color: var(--text);
+      margin: 10px 0 14px;
+      min-height: 70px;
+    }
+    .answer-slot {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 78px; padding: 4px 14px; border-radius: 16px;
+      background: #f1f5f9; border: 3px solid #cbd5e1; color: var(--primary);
+    }
+    .answer-slot.correct {
+      background: #d1fae5; border-color: var(--green); color: #065f46;
+    }
+    .answer-slot.wrong {
+      background: #fee2e2; border-color: var(--red); color: #991b1b;
+    }
+
+    .feedback-msg {
+      min-height: 26px; font-weight: 800; font-size: 0.95rem;
+      margin-bottom: 12px; color: var(--muted);
+    }
+    .feedback-msg.good { color: #059669; }
+    .feedback-msg.bad { color: #dc2626; }
+
+    .choices-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+      max-width: 420px; margin: 0 auto;
+    }
+    .choice-btn {
+      padding: 18px; font-size: 1.8rem; font-weight: 900;
+      border-radius: 18px; border: 2.5px solid var(--border);
+      background: #fff; color: var(--text); cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.04);
+    }
+    .choice-btn:active { transform: scale(0.97); background: #eef2ff; }
+
+    .keypad-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      max-width: 340px; margin: 0 auto;
+    }
+    .key-btn {
+      padding: 16px 0; font-size: 1.65rem; font-weight: 900;
+      border-radius: 16px; border: 2px solid var(--border);
+      background: #f8fafc; color: var(--text); cursor: pointer;
+    }
+    .key-btn:active { background: #e2e8f0; transform: scale(0.96); }
+    .key-btn.action { font-size: 1.1rem; background: #eef2ff; color: var(--primary); }
+    .key-btn.clear { font-size: 1.1rem; background: #fee2e2; color: #b91c1c; }
+
+    .bottom-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .action-btn {
+      padding: 12px 8px; border-radius: 14px; border: none;
+      font-weight: 800; font-size: 0.85rem; cursor: pointer;
+      background: var(--card); color: var(--text);
+      box-shadow: 0 4px 12px rgba(15,23,42,0.06);
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .action-btn.sprint { background: var(--primary); color: #fff; }
+
+    .celebration-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .celeb-banner {
+      background: rgba(255,255,255,0.96); border: 4px solid var(--amber);
+      border-radius: 26px; padding: 22px 30px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+      animation: popIn 0.35s ease;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .particle {
+      position: absolute;
+      animation: floatUp 1.8s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(40vh) scale(0.6) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(-45vh) scale(1.2) rotate(360deg); opacity: 0; }
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 22px; max-width: 640px; width: 100%;
+      max-height: 86vh; overflow-y: auto; padding: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.22);
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;
+    }
+    .modal-head h3 { margin: 0; font-size: 1.2rem; font-weight: 900; }
+    .close-btn {
+      width: 34px; height: 34px; border-radius: 50%; border: none;
+      background: #f1f5f9; font-size: 1.2rem; font-weight: 800; cursor: pointer;
+    }
+    .mastery-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 8px; margin-top: 12px;
+    }
+    .fact-cell {
+      border: 1.5px solid var(--border); border-radius: 12px; padding: 8px 4px;
+      text-align: center; font-weight: 800; font-size: 0.85rem; background: #f8fafc;
+    }
+    .fact-cell.m3 { background: #fef3c7; border-color: var(--amber); }
+    .fact-cell.m12 { background: #eef2ff; border-color: #a5b4fc; }
+    .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .preset-btn {
+      padding: 12px; border-radius: 12px; border: 2px solid var(--border);
+      background: #fff; font-weight: 800; cursor: pointer;
+    }
+    .preset-btn.active { border-color: var(--primary); background: #eef2ff; color: var(--primary); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 9px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <div class="celebration-layer" id="celebrationLayer"></div>
+
+  <div class="container">
+    <div class="top-nav">
+      <a class="home-link" href="index.html">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        Home Hub
+      </a>
+      <div class="kid-pill" id="activeKidLabel">Learner: Hailey</div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="pill-group">
+        <button class="pill active" id="max10Btn" onclick="setMaxNum(10)">Up to 10</button>
+        <button class="pill" id="max20Btn" onclick="setMaxNum(20)">Up to 20</button>
+      </div>
+      <div class="pill-group">
+        <button class="pill active" id="opMixBtn" onclick="setOpMode('mix')">+ &amp; -</button>
+        <button class="pill" id="opAddBtn" onclick="setOpMode('add')">+ Only</button>
+        <button class="pill" id="opSubBtn" onclick="setOpMode('sub')">- Only</button>
+      </div>
+      <div class="pill-group">
+        <button class="pill active" id="inputPadBtn" onclick="setInputMode('keypad')">Keypad</button>
+        <button class="pill" id="inputChoiceBtn" onclick="setInputMode('choice')">Choices</button>
+      </div>
+      <button class="pill active" id="celebToggleBtn" onclick="toggleCeleb()" style="border:1.5px solid var(--border);">Party: ON</button>
+    </div>
+
+    <div class="status-strip">
+      <div class="status-box" onclick="openTimeGoalModal()">
+        <div class="status-val" id="goalTimerDisplay">No Goal</div>
+        <div class="status-lbl">Set Time Goal</div>
+      </div>
+      <div class="status-box">
+        <div class="status-val" id="streakDisplay">0 / 10</div>
+        <div class="status-lbl">Next Surprise</div>
+      </div>
+      <div class="status-box" onclick="openMasteryModal()">
+        <div class="status-val" id="masteryCountDisplay">0 / 0</div>
+        <div class="status-lbl">Mastery Map</div>
+      </div>
+    </div>
+
+    <div class="game-card">
+      <div class="sprint-banner" id="sprintBanner">
+        <span id="sprintProgressText">Sprint: 1 / 50</span>
+        <span id="sprintClockText">5:00</span>
+        <button class="pill" onclick="toggleSprintClock()" id="hideClockBtn" style="background:#fff;">Hide Clock</button>
+        <button class="pill" onclick="endSprint(false)" style="background:#fee2e2;color:#b91c1c;">Quit</button>
+      </div>
+
+      <div class="stars-row" id="factStars"></div>
+
+      <div class="equation-line" id="equationLine">
+        <span id="numA">4</span>
+        <span id="opSign">+</span>
+        <span id="numB">3</span>
+        <span>=</span>
+        <span class="answer-slot" id="answerSlot">?</span>
+      </div>
+
+      <div class="feedback-msg" id="feedbackMsg">Answer under 6 seconds for a Mastery Star!</div>
+
+      <div id="keypadArea" class="keypad-grid"></div>
+      <div id="choicesArea" class="choices-grid" style="display:none;"></div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="action-btn sprint" onclick="startSprint()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        5-Min Sprint (50)
+      </button>
+      <button class="action-btn" onclick="openMasteryModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Mastery
+      </button>
+      <button class="action-btn" onclick="openReportModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Report
+      </button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="timeGoalModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Set Practice Time Goal</h3>
+        <button class="close-btn" onclick="closeModal('timeGoalModal')">&times;</button>
+      </div>
+      <p style="font-size:0.9rem;color:var(--muted);margin-top:0;">
+        Choose how many total minutes to practice. If time runs out during a <strong>5-Minute Sprint</strong>, the game waits until the sprint finishes before showing your summary!
+      </p>
+      <div class="preset-grid">
+        <button class="preset-btn" onclick="startTimeGoal(5)">5 Min</button>
+        <button class="preset-btn" onclick="startTimeGoal(10)">10 Min</button>
+        <button class="preset-btn" onclick="startTimeGoal(15)">15 Min</button>
+        <button class="preset-btn" onclick="startTimeGoal(20)">20 Min</button>
+        <button class="preset-btn" onclick="startTimeGoal(30)">30 Min</button>
+        <button class="preset-btn" onclick="startTimeGoal(0)" style="color:#b91c1c;">Off</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="summaryModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="summaryTitle">Practice Complete!</h3>
+        <button class="close-btn" onclick="closeModal('summaryModal')">&times;</button>
+      </div>
+      <div class="status-strip" style="grid-template-columns:repeat(2,1fr);margin-bottom:14px;">
+        <div class="status-box"><div class="status-val" id="sumCompleted">0</div><div class="status-lbl">Facts Completed</div></div>
+        <div class="status-box"><div class="status-val" id="sumSpeed">0.0s</div><div class="status-lbl">Avg Speed / Fact</div></div>
+        <div class="status-box"><div class="status-val" style="color:#059669;" id="sumRight">0</div><div class="status-lbl">Right (1st Try)</div></div>
+        <div class="status-box"><div class="status-val" style="color:#dc2626;" id="sumWrong">0</div><div class="status-lbl">Wrong Attempts</div></div>
+      </div>
+      <button class="action-btn sprint" style="width:100%;padding:14px;" onclick="closeModal('summaryModal')">Done</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="masteryModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="masteryModalTitle">Fact Mastery (Up to 10)</h3>
+        <button class="close-btn" onclick="closeModal('masteryModal')">&times;</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="pill-group">
+          <button class="pill active" id="mFilterAll" onclick="renderMasteryGrid('all')">All</button>
+          <button class="pill" id="mFilterAdd" onclick="renderMasteryGrid('add')">Add (+)</button>
+          <button class="pill" id="mFilterSub" onclick="renderMasteryGrid('sub')">Sub (-)</button>
+        </div>
+        <button class="pill" style="background:#fee2e2;color:#b91c1c;" onclick="resetMastery()">Reset Stars</button>
+      </div>
+      <div class="mastery-grid" id="masteryGrid"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="reportModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Daily Math Report</h3>
+        <button class="close-btn" onclick="closeModal('reportModal')">&times;</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Minutes</th>
+              <th>Right</th>
+              <th>Wrong</th>
+              <th>Avg Speed</th>
+            </tr>
+          </thead>
+          <tbody id="reportTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var SUPABASE_URL = "https://pumtkptjztjpmqntzrex.supabase.co";
+    var SUPABASE_KEY = "sb_publishable_lc7zRuRoptfWFULLvYEPbw_7aX0wgEW";
+
+    var activeKid = localStorage.getItem("ls_active_kid") || "Hailey";
+    var familyCode = localStorage.getItem("ls_family_code") || "";
+    document.getElementById("activeKidLabel").textContent = "Learner: " + activeKid;
+
+    var progressKey = "ls_progress_" + activeKid + "_math";
+    var progressData = JSON.parse(localStorage.getItem(progressKey) || "null") || { mastery: {}, daily_logs: {} };
+
+    var cfg = {
+      maxNum: 10,
+      opMode: "mix",
+      inputMode: "keypad",
+      celebOn: true
+    };
+
+    var currentFact = null;
+    var typedInput = "";
+    var questionStartTime = Date.now();
+    var hadMistakeOnCurrent = false;
+    var streakCount = 0;
+    var celebIndex = 0;
+
+    var sprint = {
+      active: false,
+      count: 0,
+      total: 50,
+      right: 0,
+      wrong: 0,
+      totalMs: 0,
+      endTime: 0,
+      hideClock: false,
+      timerId: null
+    };
+
+    var goal = {
+      active: false,
+      endTime: 0,
+      waitingForSprint: false,
+      right: 0,
+      wrong: 0,
+      totalMs: 0,
+      timerId: null
+    };
+
+    function todayKey() {
+      var d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function saveProgress() {
+      localStorage.setItem(progressKey, JSON.stringify(progressData));
+      if (familyCode) {
+        var rowId = familyCode + "_" + activeKid + "_math";
+        fetch(SUPABASE_URL + "/rest/v1/suite_progress", {
+          method: "POST",
+          headers: {
+            "apikey": SUPABASE_KEY,
+            "Authorization": "Bearer " + SUPABASE_KEY,
+            "Content-Type": "application/json",
+            "Prefer": "resolution=merge-duplicates"
+          },
+          body: JSON.stringify({
+            id: rowId,
+            family_code: familyCode,
+            kid_name: activeKid,
+            app_type: "math",
+            mastery: progressData.mastery,
+            daily_logs: progressData.daily_logs,
+            updated_at: new Date().toISOString()
+          })
+        }).catch(function() {});
+      }
+    }
+
+    function logAttempt(isRight, elapsedMs) {
+      var day = todayKey();
+      if (!progressData.daily_logs[day]) {
+        progressData.daily_logs[day] = { right: 0, wrong: 0, totalMs: 0 };
+      }
+      if (isRight) {
+        progressData.daily_logs[day].right += 1;
+        progressData.daily_logs[day].totalMs += elapsedMs;
+      } else {
+        progressData.daily_logs[day].wrong += 1;
+      }
+
+      if (goal.active) {
+        if (isRight) {
+          goal.right += 1;
+          goal.totalMs += elapsedMs;
+        } else {
+          goal.wrong += 1;
+        }
+      }
+      if (sprint.active) {
+        if (isRight) {
+          sprint.right += 1;
+          sprint.totalMs += elapsedMs;
+        } else {
+          sprint.wrong += 1;
+        }
+      }
+    }
+
+    function buildAllFacts(maxN, opM) {
+      var list = [];
+      for (var a = 0; a <= maxN; a++) {
+        for (var b = 0; b <= maxN; b++) {
+          if ((opM === "mix" || opM === "add") && (a + b <= maxN)) {
+            list.push({ id: a + "+" + b, a: a, b: b, op: "+", ans: a + b });
+          }
+          if ((opM === "mix" || opM === "sub") && (a - b >= 0)) {
+            list.push({ id: a + "-" + b, a: a, b: b, op: "-", ans: a - b });
+          }
+        }
+      }
+      return list;
+    }
+
+    function pickNextFact() {
+      var all = buildAllFacts(cfg.maxNum, cfg.opMode);
+      var unmastered = [];
+      var mastered = [];
+      all.forEach(function(f) {
+        var stars = progressData.mastery[f.id] || 0;
+        if (stars >= 3) mastered.push(f);
+        else unmastered.push(f);
+      });
+
+      updateMasteryCounter(all.length, mastered.length);
+
+      var pool = unmastered;
+      if (unmastered.length === 0 || (mastered.length > 0 && Math.random() < 0.12)) {
+        pool = mastered.length > 0 ? mastered : all;
+      }
+      var candidate = pool[Math.floor(Math.random() * pool.length)];
+      if (currentFact && pool.length > 1 && candidate.id === currentFact.id) {
+        candidate = pool[(pool.indexOf(candidate) + 1) % pool.length];
+      }
+      currentFact = candidate;
+      typedInput = "";
+      hadMistakeOnCurrent = false;
+      questionStartTime = Date.now();
+      renderFact();
+    }
+
+    function updateMasteryCounter(total, masteredCount) {
+      document.getElementById("masteryCountDisplay").textContent = masteredCount + " / " + total;
+    }
+
+    function renderFact() {
+      document.getElementById("numA").textContent = currentFact.a;
+      document.getElementById("opSign").textContent = currentFact.op;
+      document.getElementById("numB").textContent = currentFact.b;
+      var slot = document.getElementById("answerSlot");
+      slot.textContent = "?";
+      slot.className = "answer-slot";
+
+      var stars = progressData.mastery[currentFact.id] || 0;
+      var starsRow = document.getElementById("factStars");
+      starsRow.innerHTML = "";
+      for (var i = 1; i <= 3; i++) {
+        var svg = '<svg class="star-icon ' + (i <= stars ? 'earned' : '') + '" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+        starsRow.innerHTML += svg;
+      }
+
+      var fb = document.getElementById("feedbackMsg");
+      fb.className = "feedback-msg";
+      fb.textContent = sprint.active ? ("Question " + (sprint.count + 1) + " of " + sprint.total) : "Answer under 6 seconds for a Mastery Star!";
+
+      if (cfg.inputMode === "keypad") {
+        document.getElementById("keypadArea").style.display = "grid";
+        document.getElementById("choicesArea").style.display = "none";
+      } else {
+        document.getElementById("keypadArea").style.display = "none";
+        document.getElementById("choicesArea").style.display = "grid";
+        renderChoices();
+      }
+    }
+
+    function buildKeypad() {
+      var pad = document.getElementById("keypadArea");
+      var keys = ["1","2","3","4","5","6","7","8","9","Clear","0","OK"];
+      pad.innerHTML = "";
+      keys.forEach(function(k) {
+        var btn = document.createElement("button");
+        btn.className = "key-btn" + (k === "Clear" ? " clear" : (k === "OK" ? " action" : ""));
+        btn.textContent = k;
+        btn.onclick = function() { handleKeyPress(k); };
+        pad.appendChild(btn);
+      });
+    }
+
+    function handleKeyPress(k) {
+      var slot = document.getElementById("answerSlot");
+      if (slot.classList.contains("correct")) return;
+
+      if (k === "Clear") {
+        typedInput = "";
+        slot.textContent = "?";
+        slot.className = "answer-slot";
+        return;
+      }
+      if (k === "OK") {
+        if (typedInput !== "") submitAnswer(parseInt(typedInput, 10));
+        return;
+      }
+      if (typedInput.length >= 2) typedInput = "";
+      typedInput += k;
+      slot.textContent = typedInput;
+
+      var targetStr = String(currentFact.ans);
+      if (typedInput.length === targetStr.length) {
+        submitAnswer(parseInt(typedInput, 10));
+      }
+    }
+
+    function renderChoices() {
+      var grid = document.getElementById("choicesArea");
+      var ans = currentFact.ans;
+      var opts = [ans];
+      while (opts.length < 4) {
+        var delta = Math.floor(Math.random() * 7) - 3;
+        var cand = ans + delta;
+        if (cand >= 0 && cand <= cfg.maxNum && opts.indexOf(cand) === -1) {
+          opts.push(cand);
+        }
+      }
+      opts.sort(function() { return Math.random() - 0.5; });
+      grid.innerHTML = "";
+      opts.forEach(function(val) {
+        var btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.textContent = val;
+        btn.onclick = function() { submitAnswer(val); };
+        grid.appendChild(btn);
+      });
+    }
+
+    function submitAnswer(val) {
+      var slot = document.getElementById("answerSlot");
+      var fb = document.getElementById("feedbackMsg");
+      var elapsed = Date.now() - questionStartTime;
+
+      if (val === currentFact.ans) {
+        slot.textContent = val;
+        slot.className = "answer-slot correct";
+        logAttempt(!hadMistakeOnCurrent, elapsed);
+
+        var fast = elapsed <= 6000;
+        var prevStars = progressData.mastery[currentFact.id] || 0;
+        if (!hadMistakeOnCurrent && fast) {
+          progressData.mastery[currentFact.id] = Math.min(3, prevStars + 1);
+          fb.textContent = "Awesome! Fast answer (" + (elapsed / 1000).toFixed(1) + "s) +1 Star!";
+          fb.className = "feedback-msg good";
+        } else if (!hadMistakeOnCurrent) {
+          fb.textContent = "Correct (" + (elapsed / 1000).toFixed(1) + "s)! Try under 6s for a star.";
+          fb.className = "feedback-msg good";
+        } else {
+          fb.textContent = "Got it! Let's keep going.";
+          fb.className = "feedback-msg good";
+        }
+
+        streakCount += 1;
+        document.getElementById("streakDisplay").textContent = (streakCount % 10 === 0 ? 10 : streakCount % 10) + " / 10";
+        saveProgress();
+
+        if (streakCount % 10 === 0 && cfg.celebOn) {
+          triggerCelebration();
+        }
+
+        setTimeout(function() {
+          if (sprint.active) {
+            sprint.count += 1;
+            if (sprint.count >= sprint.total) {
+              endSprint(true);
+              return;
+            }
+            document.getElementById("sprintProgressText").textContent = "Sprint: " + (sprint.count + 1) + " / " + sprint.total;
+          }
+          pickNextFact();
+        }, 550);
+      } else {
+        hadMistakeOnCurrent = true;
+        progressData.mastery[currentFact.id] = 0;
+        logAttempt(false, elapsed);
+        saveProgress();
+
+        slot.textContent = val + " -> " + currentFact.ans;
+        slot.className = "answer-slot wrong";
+        fb.textContent = "Not quite! Look at the right answer, then enter " + currentFact.ans + ".";
+        fb.className = "feedback-msg bad";
+        typedInput = "";
+      }
+    }
+
+    function triggerCelebration() {
+      var layer = document.getElementById("celebrationLayer");
+      var titles = ["10 IN A ROW! CONFETTI BLAST!", "SUPER STAR STREAK!", "BALLOON PARTY!", "MATH CHAMPION!"];
+      var title = titles[celebIndex % titles.length];
+      celebIndex += 1;
+
+      layer.innerHTML = '<div class="celeb-banner"><div style="font-size:1.4rem;font-weight:900;color:#4f46e5;">' + title + '</div><div style="font-size:0.9rem;font-weight:700;color:#475569;margin-top:4px;">' + streakCount + ' Facts Solved!</div></div>';
+
+      var colors = ["#4f46e5", "#10b981", "#f59e0b", "#ec4899", "#0ea5e9"];
+      for (var i = 0; i < 26; i++) {
+        var p = document.createElement("div");
+        p.className = "particle";
+        p.style.left = Math.random() * 94 + "vw";
+        p.style.top = (45 + Math.random() * 35) + "vh";
+        p.style.animationDelay = (Math.random() * 0.35) + "s";
+        var c = colors[i % colors.length];
+        p.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="' + c + '"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+        layer.appendChild(p);
+      }
+
+      setTimeout(function() { layer.innerHTML = ""; }, 1850);
+    }
+
+    function setMaxNum(n) {
+      cfg.maxNum = n;
+      document.getElementById("max10Btn").className = "pill" + (n === 10 ? " active" : "");
+      document.getElementById("max20Btn").className = "pill" + (n === 20 ? " active" : "");
+      pickNextFact();
+    }
+
+    function setOpMode(m) {
+      cfg.opMode = m;
+      document.getElementById("opMixBtn").className = "pill" + (m === "mix" ? " active" : "");
+      document.getElementById("opAddBtn").className = "pill" + (m === "add" ? " active" : "");
+      document.getElementById("opSubBtn").className = "pill" + (m === "sub" ? " active" : "");
+      pickNextFact();
+    }
+
+    function setInputMode(m) {
+      cfg.inputMode = m;
+      document.getElementById("inputPadBtn").className = "pill" + (m === "keypad" ? " active" : "");
+      document.getElementById("inputChoiceBtn").className = "pill" + (m === "choice" ? " active" : "");
+      renderFact();
+    }
+
+    function toggleCeleb() {
+      cfg.celebOn = !cfg.celebOn;
+      var btn = document.getElementById("celebToggleBtn");
+      btn.textContent = "Party: " + (cfg.celebOn ? "ON" : "OFF");
+      btn.className = "pill" + (cfg.celebOn ? " active" : "");
+    }
+
+    function startSprint() {
+      sprint.active = true;
+      sprint.count = 0;
+      sprint.right = 0;
+      sprint.wrong = 0;
+      sprint.totalMs = 0;
+      sprint.endTime = Date.now() + 5 * 60 * 1000;
+      document.getElementById("sprintBanner").classList.add("active");
+      document.getElementById("sprintProgressText").textContent = "Sprint: 1 / 50";
+      if (sprint.timerId) clearInterval(sprint.timerId);
+      sprint.timerId = setInterval(updateSprintClock, 500);
+      updateSprintClock();
+      pickNextFact();
+    }
+
+    function updateSprintClock() {
+      var rem = Math.max(0, sprint.endTime - Date.now());
+      var sec = Math.ceil(rem / 1000);
+      var m = Math.floor(sec / 60);
+      var s = String(sec % 60).padStart(2, "0");
+      document.getElementById("sprintClockText").textContent = sprint.hideClock ? "Hidden" : (m + ":" + s);
+      if (rem <= 0) {
+        endSprint(true);
+      }
+    }
+
+    function toggleSprintClock() {
+      sprint.hideClock = !sprint.hideClock;
+      document.getElementById("hideClockBtn").textContent = sprint.hideClock ? "Show Clock" : "Hide Clock";
+      updateSprintClock();
+    }
+
+    function endSprint(showSummary) {
+      sprint.active = false;
+      clearInterval(sprint.timerId);
+      document.getElementById("sprintBanner").classList.remove("active");
+
+      if (goal.waitingForSprint) {
+        goal.waitingForSprint = false;
+        finishTimeGoal();
+        return;
+      }
+
+      if (showSummary) {
+        var totalDone = sprint.right + sprint.wrong;
+        var avg = sprint.right > 0 ? (sprint.totalMs / sprint.right / 1000).toFixed(1) + "s" : "0.0s";
+        showSummaryModal("5-Minute Sprint Complete!", totalDone, avg, sprint.right, sprint.wrong);
+      }
+      pickNextFact();
+    }
+
+    function openTimeGoalModal() {
+      document.getElementById("timeGoalModal").classList.add("open");
+    }
+
+    function startTimeGoal(mins) {
+      closeModal("timeGoalModal");
+      if (goal.timerId) clearInterval(goal.timerId);
+      goal.waitingForSprint = false;
+      if (!mins) {
+        goal.active = false;
+        document.getElementById("goalTimerDisplay").textContent = "No Goal";
+        return;
+      }
+      goal.active = true;
+      goal.right = 0;
+      goal.wrong = 0;
+      goal.totalMs = 0;
+      goal.endTime = Date.now() + mins * 60 * 1000;
+      goal.timerId = setInterval(updateGoalClock, 500);
+      updateGoalClock();
+    }
+
+    function updateGoalClock() {
+      if (!goal.active) return;
+      var rem = Math.max(0, goal.endTime - Date.now());
+      if (rem <= 0) {
+        if (sprint.active) {
+          goal.waitingForSprint = true;
+          document.getElementById("goalTimerDisplay").textContent = "Finishing Sprint";
+        } else {
+          finishTimeGoal();
+        }
+        return;
+      }
+      var sec = Math.ceil(rem / 1000);
+      var m = Math.floor(sec / 60);
+      var s = String(sec % 60).padStart(2, "0");
+      document.getElementById("goalTimerDisplay").textContent = m + ":" + s;
+    }
+
+    function finishTimeGoal() {
+      goal.active = false;
+      clearInterval(goal.timerId);
+      document.getElementById("goalTimerDisplay").textContent = "Done!";
+      var totalDone = goal.right + goal.wrong;
+      var avg = goal.right > 0 ? (goal.totalMs / goal.right / 1000).toFixed(1) + "s" : "0.0s";
+      showSummaryModal("Practice Time Goal Complete!", totalDone, avg, goal.right, goal.wrong);
+    }
+
+    function showSummaryModal(title, completed, avgSpeed, right, wrong) {
+      document.getElementById("summaryTitle").textContent = title;
+      document.getElementById("sumCompleted").textContent = completed;
+      document.getElementById("sumSpeed").textContent = avgSpeed;
+      document.getElementById("sumRight").textContent = right;
+      document.getElementById("sumWrong").textContent = wrong;
+      document.getElementById("summaryModal").classList.add("open");
+    }
+
+    function openMasteryModal() {
+      document.getElementById("masteryModalTitle").textContent = activeKid + "'s Mastery (Up to " + cfg.maxNum + ")";
+      document.getElementById("masteryModal").classList.add("open");
+      renderMasteryGrid("all");
+    }
+
+    function renderMasteryGrid(filter) {
+      document.getElementById("mFilterAll").className = "pill" + (filter === "all" ? " active" : "");
+      document.getElementById("mFilterAdd").className = "pill" + (filter === "add" ? " active" : "");
+      document.getElementById("mFilterSub").className = "pill" + (filter === "sub" ? " active" : "");
+
+      var facts = buildAllFacts(cfg.maxNum, filter);
+      var grid = document.getElementById("masteryGrid");
+      grid.innerHTML = facts.map(function(f) {
+        var s = progressData.mastery[f.id] || 0;
+        var cls = s >= 3 ? "fact-cell m3" : (s > 0 ? "fact-cell m12" : "fact-cell");
+        var starsTxt = "";
+        for (var i = 0; i < 3; i++) starsTxt += (i < s ? "*" : "-");
+        return '<div class="' + cls + '"><div>' + f.a + ' ' + f.op + ' ' + f.b + '</div><div style="color:#d97706;font-size:0.8rem;">' + starsTxt + '</div></div>';
+      }).join("");
+    }
+
+    function resetMastery() {
+      if (confirm("Reset all mastery stars for " + activeKid + " on this device?")) {
+        progressData.mastery = {};
+        saveProgress();
+        renderMasteryGrid("all");
+        pickNextFact();
+      }
+    }
+
+    function openReportModal() {
+      document.getElementById("reportModal").classList.add("open");
+      var tbody = document.getElementById("reportTableBody");
+      var days = Object.keys(progressData.daily_logs || {}).sort().reverse();
+      if (!days.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px;">No math practice logged yet today.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = days.map(function(d) {
+        var row = progressData.daily_logs[d];
+        var mins = Math.max(1, Math.round((row.totalMs || 0) / 60000));
+        var avg = row.right > 0 ? ((row.totalMs / row.right) / 1000).toFixed(1) + "s" : "-";
+        return '<tr><td><strong>' + d + '</strong></td><td>' + mins + ' min</td><td style="color:#059669;font-weight:800;">' + row.right + '</td><td style="color:#dc2626;font-weight:700;">' + row.wrong + '</td><td>' + avg + '</td></tr>';
+      }).join("");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    buildKeypad();
+    pickNextFact();
+  </script>
+</body>
+</html>

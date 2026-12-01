@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sight Words Practice</title>
+  <style>
+    :root {
+      --bg: #fdf2f8;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #db2777;
+      --primary-dark: #9d174d;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --border: #f1f5f9;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      padding-bottom: 40px;
+      user-select: none;
+    }
+    .container { max-width: 680px; margin: 0 auto; }
+
+    .top-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 10px;
+    }
+    .home-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none; color: var(--text); font-weight: 800;
+      background: var(--card); padding: 8px 14px; border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05); font-size: 0.9rem;
+    }
+    .kid-pill {
+      background: #fce7f3; color: var(--primary-dark); font-weight: 800;
+      padding: 8px 14px; border-radius: 12px; font-size: 0.9rem;
+    }
+
+    .controls-bar {
+      background: var(--card); border-radius: 18px; padding: 10px 12px;
+      box-shadow: var(--shadow); display: flex; flex-wrap: wrap;
+      gap: 8px; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    select {
+      padding: 9px 12px; border-radius: 12px; border: 2px solid #e2e8f0;
+      font-weight: 800; font-size: 0.9rem; background: #fff; color: var(--text);
+      max-width: 240px;
+    }
+    .pill {
+      border: 1.5px solid #e2e8f0; background: #fff; padding: 8px 12px;
+      border-radius: 12px; font-weight: 800; font-size: 0.82rem;
+      color: var(--muted); cursor: pointer;
+    }
+    .pill.active {
+      background: #fce7f3; border-color: var(--primary); color: var(--primary-dark);
+    }
+
+    .status-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-bottom: 12px;
+    }
+    .status-box {
+      background: var(--card); border-radius: 14px; padding: 10px 12px;
+      box-shadow: 0 4px 12px rgba(15,23,42,0.05); text-align: center;
+      cursor: pointer;
+    }
+    .status-val { font-size: 1.05rem; font-weight: 900; color: var(--text); }
+    .status-lbl { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+
+    .word-card {
+      background: var(--card); border-radius: 26px; padding: 28px 18px;
+      box-shadow: var(--shadow); text-align: center; margin-bottom: 14px;
+    }
+    .stars-row {
+      display: flex; justify-content: center; gap: 6px; margin-bottom: 12px;
+    }
+    .star-icon { color: #cbd5e1; }
+    .star-icon.earned { color: var(--amber); }
+
+    .big-word {
+      font-size: clamp(2.8rem, 11vw, 4.6rem);
+      font-weight: 900;
+      color: var(--text);
+      letter-spacing: 0.02em;
+      margin: 14px 0 22px;
+      min-height: 84px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .grade-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    .grade-btn {
+      padding: 16px 8px;
+      border-radius: 18px;
+      border: none;
+      font-weight: 900;
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .grade-btn:active { transform: scale(0.96); }
+    .btn-got { background: #d1fae5; color: #065f46; border: 2px solid #10b981; }
+    .btn-maybe { background: #fef3c7; color: #92400e; border: 2px solid #f59e0b; }
+    .btn-miss { background: #fee2e2; color: #991b1b; border: 2px solid #ef4444; }
+    .grade-sub { font-size: 0.72rem; font-weight: 700; opacity: 0.85; }
+
+    .bottom-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .action-btn {
+      padding: 12px 8px; border-radius: 14px; border: none;
+      font-weight: 800; font-size: 0.85rem; cursor: pointer;
+      background: var(--card); color: var(--text);
+      box-shadow: 0 4px 12px rgba(15,23,42,0.06);
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .action-btn.primary { background: var(--primary); color: #fff; }
+
+    .celebration-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .celeb-banner {
+      background: rgba(255,255,255,0.96); border: 4px solid var(--primary);
+      border-radius: 26px; padding: 22px 28px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 22px; max-width: 640px; width: 100%;
+      max-height: 88vh; overflow-y: auto; padding: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.22);
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 14px;
+    }
+    .modal-head h3 { margin: 0; font-size: 1.2rem; font-weight: 900; }
+    .close-btn {
+      width: 34px; height: 34px; border-radius: 50%; border: none;
+      background: #f1f5f9; font-size: 1.2rem; font-weight: 800; cursor: pointer;
+    }
+    input[type="text"], textarea {
+      width: 100%; padding: 11px 12px; border-radius: 12px;
+      border: 2px solid #e2e8f0; font-size: 0.95rem; font-weight: 700;
+      margin-bottom: 10px; font-family: inherit;
+    }
+    .list-item {
+      border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 12px;
+      margin-bottom: 10px; display: flex; justify-content: space-between;
+      align-items: center; gap: 10px;
+    }
+    .tag-shared {
+      display: inline-block; background: #dbeafe; color: #1e40af;
+      font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    }
+    .mastery-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 8px; margin-top: 12px;
+    }
+    .word-cell {
+      border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 9px 6px;
+      text-align: center; font-weight: 800; font-size: 0.92rem; background: #f8fafc;
+    }
+    .word-cell.m3 { background: #fef3c7; border-color: var(--amber); }
+    .word-cell.m12 { background: #fce7f3; border-color: #f9a8d4; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 9px 6px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <div class="celebration-layer" id="celebrationLayer"></div>
+
+  <div class="container">
+    <div class="top-nav">
+      <a class="home-link" href="index.html">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        Home Hub
+      </a>
+      <div class="kid-pill" id="activeKidLabel">Learner: Hailey</div>
+    </div>
+
+    <div class="controls-bar">
+      <select id="listSelect" onchange="changeActiveList()"></select>
+      <button class="pill active" id="celebToggleBtn" onclick="toggleCeleb()">Party: ON</button>
+    </div>
+
+    <div class="status-strip">
+      <div class="status-box" onclick="openListsModal()">
+        <div class="status-val" id="listCountDisplay">0 Words</div>
+        <div class="status-lbl">Active List</div>
+      </div>
+      <div class="status-box">
+        <div class="status-val" id="streakDisplay">0 / 10</div>
+        <div class="status-lbl">Next Surprise</div>
+      </div>
+      <div class="status-box" onclick="openMasteryModal()">
+        <div class="status-val" id="masteryCountDisplay">0 / 0</div>
+        <div class="status-lbl">Mastered (3*)</div>
+      </div>
+    </div>
+
+    <div class="word-card">
+      <div class="stars-row" id="wordStars"></div>
+      <div class="big-word" id="currentWordDisplay">the</div>
+      <div class="grade-grid">
+        <button class="grade-btn btn-got" onclick="gradeWord('got')">
+          <span>Got It</span>
+          <span class="grade-sub">+1 Star</span>
+        </button>
+        <button class="grade-btn btn-maybe" onclick="gradeWord('maybe')">
+          <span>Maybe</span>
+          <span class="grade-sub">Keep Stars</span>
+        </button>
+        <button class="grade-btn btn-miss" onclick="gradeWord('miss')">
+          <span>Missed</span>
+          <span class="grade-sub">Reset Stars</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="action-btn primary" onclick="openListsModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Word Lists
+      </button>
+      <button class="action-btn" onclick="openMasteryModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Mastery
+      </button>
+      <button class="action-btn" onclick="openReportModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Report
+      </button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="listsModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="listsModalTitle">Manage Sight Word Lists</h3>
+        <button class="close-btn" onclick="closeModal('listsModal')">&times;</button>
+      </div>
+
+      <div style="background:#f8fafc;padding:14px;border-radius:16px;border:1.5px solid #e2e8f0;margin-bottom:16px;">
+        <div style="font-weight:800;font-size:0.9rem;margin-bottom:8px;">Add New Word List</div>
+        <input type="text" id="newListTitle" placeholder="List Name (e.g., Week 4 Words)" />
+        <textarea id="newListWords" rows="3" placeholder="Enter words separated by commas or new lines (e.g., because, friend, people, could)"></textarea>
+        <label style="display:flex;align-items:center;gap:8px;font-size:0.86rem;font-weight:700;margin-bottom:10px;cursor:pointer;">
+          <input type="checkbox" id="shareListCheck" />
+          Share with All Families (friends see this list automatically)
+        </label>
+        <button class="action-btn primary" style="width:100%;padding:12px;" onclick="createNewList()">Save Word List</button>
+      </div>
+
+      <div style="font-weight:800;font-size:0.88rem;color:var(--muted);margin-bottom:8px;text-transform:uppercase;">Available Lists</div>
+      <div id="savedListsContainer"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="masteryModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="masteryModalTitle">Word Mastery</h3>
+        <button class="close-btn" onclick="closeModal('masteryModal')">&times;</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:0.85rem;color:var(--muted);font-weight:700;">3 Got-Its = Mastered (low-frequency review)</span>
+        <button class="pill" style="background:#fee2e2;color:#b91c1c;border:none;" onclick="resetMastery()">Reset List Stars</button>
+      </div>
+      <div class="mastery-grid" id="masteryGrid"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="reportModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Daily Sight Words Report</h3>
+        <button class="close-btn" onclick="closeModal('reportModal')">&times;</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Minutes</th>
+              <th>Got It</th>
+              <th>Maybe / Missed</th>
+            </tr>
+          </thead>
+          <tbody id="reportTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var SUPABASE_URL = "https://pumtkptjztjpmqntzrex.supabase.co";
+    var SUPABASE_KEY = "sb_publishable_lc7zRuRoptfWFULLvYEPbw_7aX0wgEW";
+
+    var activeKid = localStorage.getItem("ls_active_kid") || "Hailey";
+    var familyCode = localStorage.getItem("ls_family_code") || "";
+    document.getElementById("activeKidLabel").textContent = "Learner: " + activeKid;
+
+    var progressKey = "ls_progress_" + activeKid + "_words";
+    var progressData = JSON.parse(localStorage.getItem(progressKey) || "null") || { mastery: {}, daily_logs: {} };
+
+    var STARTER_LISTS = [
+      {
+        id: "starter_grade1",
+        kid_name: "Hailey",
+        title: "1st Grade Starter Words",
+        words: ["after","again","any","ask","because","could","every","fly","from","give","going","had","has","her","him","his","how","just","know","let","live","may","of","old","once","open","over","put","round","some","stop","take","thank","them","then","think","walk","were","when"],
+        is_shared: true
+      },
+      {
+        id: "starter_prek",
+        kid_name: "Mikayla",
+        title: "Pre-K Starter Words",
+        words: ["a","and","away","big","blue","can","come","down","find","for","funny","go","help","here","I","in","is","it","jump","little","look","make","me","my","not","one","play","red","run","said","see","the","three","to","two","up","we","where","yellow","you"],
+        is_shared: true
+      }
+    ];
+
+    var allLists = JSON.parse(localStorage.getItem("ls_word_lists") || "null") || STARTER_LISTS.slice();
+    var activeListId = localStorage.getItem("ls_active_wordlist_" + activeKid) || (activeKid === "Mikayla" ? "starter_prek" : "starter_grade1");
+
+    var currentWord = "";
+    var wordStartTime = Date.now();
+    var streakCount = 0;
+    var celebOn = true;
+    var celebIndex = 0;
+
+    function todayKey() {
+      var d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, function(m) {
+        return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m];
+      });
+    }
+
+    function saveProgress() {
+      localStorage.setItem(progressKey, JSON.stringify(progressData));
+      if (familyCode) {
+        var rowId = familyCode + "_" + activeKid + "_words";
+        fetch(SUPABASE_URL + "/rest/v1/suite_progress", {
+          method: "POST",
+          headers: {
+            "apikey": SUPABASE_KEY,
+            "Authorization": "Bearer " + SUPABASE_KEY,
+            "Content-Type": "application/json",
+            "Prefer": "resolution=merge-duplicates"
+          },
+          body: JSON.stringify({
+            id: rowId,
+            family_code: familyCode,
+            kid_name: activeKid,
+            app_type: "words",
+            mastery: progressData.mastery,
+            daily_logs: progressData.daily_logs,
+            updated_at: new Date().toISOString()
+          })
+        }).catch(function() {});
+      }
+    }
+
+    function syncListsFromCloud() {
+      var query = familyCode
+        ? "suite_lists?or=(is_shared.eq.true,family_code.eq." + encodeURIComponent(familyCode) + ")"
+        : "suite_lists?is_shared=eq.true";
+
+      fetch(SUPABASE_URL + "/rest/v1/" + query, {
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Authorization": "Bearer " + SUPABASE_KEY
+        }
+      })
+      .then(function(r) { return r.ok ? r.json() : []; })
+      .then(function(rows) {
+        if (!Array.isArray(rows) || !rows.length) return;
+        var map = {};
+        STARTER_LISTS.forEach(function(s) { map[s.id] = s; });
+        allLists.forEach(function(l) { map[l.id] = l; });
+        rows.forEach(function(r) {
+          if (r && r.id && Array.isArray(r.words)) {
+            map[r.id] = r;
+          }
+        });
+        allLists = Object.values(map);
+        localStorage.setItem("ls_word_lists", JSON.stringify(allLists));
+        populateListDropdown();
+      })
+      .catch(function() {});
+    }
+
+    function populateListDropdown() {
+      var sel = document.getElementById("listSelect");
+      sel.innerHTML = "";
+      allLists.forEach(function(l) {
+        var opt = document.createElement("option");
+        opt.value = l.id;
+        var prefix = l.kid_name ? ("[" + l.kid_name + "] ") : "";
+        var sharedTag = l.is_shared ? " (Shared)" : "";
+        opt.textContent = prefix + l.title + sharedTag;
+        sel.appendChild(opt);
+      });
+      if (!allLists.some(function(l) { return l.id === activeListId; })) {
+        activeListId = allLists[0].id;
+      }
+      sel.value = activeListId;
+      pickNextWord();
+    }
+
+    function changeActiveList() {
+      activeListId = document.getElementById("listSelect").value;
+      localStorage.setItem("ls_active_wordlist_" + activeKid, activeListId);
+      pickNextWord();
+    }
+
+    function getActiveList() {
+      return allLists.find(function(l) { return l.id === activeListId; }) || allLists[0];
+    }
+
+    function pickNextWord() {
+      var list = getActiveList();
+      var words = list && list.words && list.words.length ? list.words : ["the"];
+      document.getElementById("listCountDisplay").textContent = words.length + " Words";
+
+      var unmastered = [];
+      var mastered = [];
+      words.forEach(function(w) {
+        var key = w.toLowerCase();
+        var s = progressData.mastery[key] || 0;
+        if (s >= 3) mastered.push(w);
+        else unmastered.push(w);
+      });
+
+      document.getElementById("masteryCountDisplay").textContent = mastered.length + " / " + words.length;
+
+      var pool = unmastered;
+      if (unmastered.length === 0 || (mastered.length > 0 && Math.random() < 0.12)) {
+        pool = mastered.length > 0 ? mastered : words;
+      }
+      var next = pool[Math.floor(Math.random() * pool.length)];
+      if (currentWord && pool.length > 1 && next === currentWord) {
+        next = pool[(pool.indexOf(next) + 1) % pool.length];
+      }
+      currentWord = next;
+      wordStartTime = Date.now();
+      renderWord();
+    }
+
+    function renderWord() {
+      document.getElementById("currentWordDisplay").textContent = currentWord;
+      var s = progressData.mastery[currentWord.toLowerCase()] || 0;
+      var row = document.getElementById("wordStars");
+      row.innerHTML = "";
+      for (var i = 1; i <= 3; i++) {
+        row.innerHTML += '<svg class="star-icon ' + (i <= s ? 'earned' : '') + '" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+      }
+    }
+
+    function gradeWord(result) {
+      var key = currentWord.toLowerCase();
+      var elapsed = Math.min(30000, Date.now() - wordStartTime);
+      var day = todayKey();
+      if (!progressData.daily_logs[day]) {
+        progressData.daily_logs[day] = { right: 0, maybe: 0, wrong: 0, totalMs: 0 };
+      }
+      progressData.daily_logs[day].totalMs += elapsed;
+
+      var curStars = progressData.mastery[key] || 0;
+      if (result === "got") {
+        progressData.mastery[key] = Math.min(3, curStars + 1);
+        progressData.daily_logs[day].right += 1;
+        streakCount += 1;
+        document.getElementById("streakDisplay").textContent = (streakCount % 10 === 0 ? 10 : streakCount % 10) + " / 10";
+        if (streakCount % 10 === 0 && celebOn) triggerCelebration();
+      } else if (result === "maybe") {
+        progressData.daily_logs[day].maybe += 1;
+      } else {
+        progressData.mastery[key] = 0;
+        progressData.daily_logs[day].wrong += 1;
+      }
+
+      saveProgress();
+      pickNextWord();
+    }
+
+    function triggerCelebration() {
+      var layer = document.getElementById("celebrationLayer");
+      var titles = ["10 WORDS READ!", "SUPER READER STAR!", "AWESOME READING!", "WORD CHAMPION!"];
+      var title = titles[celebIndex % titles.length];
+      celebIndex += 1;
+      layer.innerHTML = '<div class="celeb-banner"><div style="font-size:1.45rem;font-weight:900;color:#db2777;">' + title + '</div><div style="font-size:0.9rem;font-weight:700;color:#475569;margin-top:4px;">' + streakCount + ' Words Completed!</div></div>';
+      setTimeout(function() { layer.innerHTML = ""; }, 1650);
+    }
+
+    function toggleCeleb() {
+      celebOn = !celebOn;
+      var btn = document.getElementById("celebToggleBtn");
+      btn.textContent = "Party: " + (celebOn ? "ON" : "OFF");
+      btn.className = "pill" + (celebOn ? " active" : "");
+    }
+
+    function openListsModal() {
+      document.getElementById("listsModalTitle").textContent = "Word Lists (" + activeKid + ")";
+      document.getElementById("listsModal").classList.add("open");
+      renderSavedLists();
+    }
+
+    function renderSavedLists() {
+      var box = document.getElementById("savedListsContainer");
+      box.innerHTML = allLists.map(function(l) {
+        var canDelete = l.id.indexOf("starter_") !== 0;
+        return '<div class="list-item">' +
+          '<div>' +
+            '<div style="font-weight:800;">' + escapeHtml(l.title) + (l.is_shared ? ' <span class="tag-shared">Shared</span>' : '') + '</div>' +
+            '<div style="font-size:0.8rem;color:var(--muted);">' + (l.kid_name ? escapeHtml(l.kid_name) + ' &bull; ' : '') + l.words.length + ' words</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button class="pill active" onclick="selectListFromModal(\'' + l.id + '\')">Practice</button>' +
+            (canDelete ? '<button class="pill" style="color:#b91c1c;" onclick="deleteList(\'' + l.id + '\')">Del</button>' : '') +
+          '</div>' +
+        '</div>';
+      }).join("");
+    }
+
+    function selectListFromModal(id) {
+      activeListId = id;
+      localStorage.setItem("ls_active_wordlist_" + activeKid, activeListId);
+      populateListDropdown();
+      closeModal("listsModal");
+    }
+
+    function createNewList() {
+      var title = document.getElementById("newListTitle").value.trim();
+      var raw = document.getElementById("newListWords").value;
+      var isShared = document.getElementById("shareListCheck").checked;
+      var words = raw.split(/[\n,]+/).map(function(w) { return w.trim(); }).filter(Boolean);
+      if (!title || !words.length) {
+        alert("Please enter a list name and at least one word.");
+        return;
+      }
+      var newObj = {
+        id: "list_" + Date.now(),
+        family_code: familyCode || null,
+        kid_name: activeKid,
+        title: title,
+        words: words,
+        is_shared: isShared,
+        updated_at: new Date().toISOString()
+      };
+      allLists.push(newObj);
+      localStorage.setItem("ls_word_lists", JSON.stringify(allLists));
+      activeListId = newObj.id;
+      localStorage.setItem("ls_active_wordlist_" + activeKid, activeListId);
+
+      if (familyCode || isShared) {
+        fetch(SUPABASE_URL + "/rest/v1/suite_lists", {
+          method: "POST",
+          headers: {
+            "apikey": SUPABASE_KEY,
+            "Authorization": "Bearer " + SUPABASE_KEY,
+            "Content-Type": "application/json",
+            "Prefer": "resolution=merge-duplicates"
+          },
+          body: JSON.stringify(newObj)
+        }).catch(function() {});
+      }
+
+      document.getElementById("newListTitle").value = "";
+      document.getElementById("newListWords").value = "";
+      document.getElementById("shareListCheck").checked = false;
+      populateListDropdown();
+      renderSavedLists();
+    }
+
+    function deleteList(id) {
+      if (!confirm("Delete this word list?")) return;
+      allLists = allLists.filter(function(l) { return l.id !== id; });
+      localStorage.setItem("ls_word_lists", JSON.stringify(allLists));
+      if (familyCode) {
+        fetch(SUPABASE_URL + "/rest/v1/suite_lists?id=eq." + encodeURIComponent(id), {
+          method: "DELETE",
+          headers: {
+            "apikey": SUPABASE_KEY,
+            "Authorization": "Bearer " + SUPABASE_KEY
+          }
+        }).catch(function() {});
+      }
+      populateListDropdown();
+      renderSavedLists();
+    }
+
+    function openMasteryModal() {
+      var list = getActiveList();
+      document.getElementById("masteryModalTitle").textContent = activeKid + ": " + list.title;
+      document.getElementById("masteryModal").classList.add("open");
+      var grid = document.getElementById("masteryGrid");
+      grid.innerHTML = list.words.map(function(w) {
+        var s = progressData.mastery[w.toLowerCase()] || 0;
+        var cls = s >= 3 ? "word-cell m3" : (s > 0 ? "word-cell m12" : "word-cell");
+        var starsTxt = "";
+        for (var i = 0; i < 3; i++) starsTxt += (i < s ? "*" : "-");
+        return '<div class="' + cls + '"><div>' + escapeHtml(w) + '</div><div style="color:#d97706;font-size:0.8rem;">' + starsTxt + '</div></div>';
+      }).join("");
+    }
+
+    function resetMastery() {
+      var list = getActiveList();
+      if (confirm("Reset mastery stars for all words in '" + list.title + "'?")) {
+        list.words.forEach(function(w) {
+          delete progressData.mastery[w.toLowerCase()];
+        });
+        saveProgress();
+        openMasteryModal();
+        pickNextWord();
+      }
+    }
+
+    function openReportModal() {
+      document.getElementById("reportModal").classList.add("open");
+      var tbody = document.getElementById("reportTableBody");
+      var days = Object.keys(progressData.daily_logs || {}).sort().reverse();
+      if (!days.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px;">No sight words practiced yet today.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = days.map(function(d) {
+        var r = progressData.daily_logs[d];
+        var mins = Math.max(1, Math.round((r.totalMs || 0) / 60000));
+        return '<tr><td><strong>' + d + '</strong></td><td>' + mins + ' min</td><td style="color:#059669;font-weight:800;">' + r.right + '</td><td style="color:#d97706;font-weight:700;">' + ((r.maybe || 0) + (r.wrong || 0)) + '</td></tr>';
+      }).join("");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    populateListDropdown();
+    syncListsFromCloud();
+  </script>
+</body>
+</html>

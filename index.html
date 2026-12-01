@@ -1,1464 +1,507 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>1st Grade Math Facts</title>
-<style>
-  :root {
-    --bg: #f4f7fb;
-    --card: #ffffff;
-    --primary: #4f46e5;
-    --primary-light: #eef2ff;
-    --success: #16a34a;
-    --success-light: #dcfce7;
-    --danger: #dc2626;
-    --danger-light: #fee2e2;
-    --amber: #d97706;
-    --amber-light: #fef3c7;
-    --text: #1e293b;
-    --muted: #64748b;
-    --border: #e2e8f0;
-  }
-
-  * {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  }
-
-  body {
-    margin: 0;
-    padding: 12px;
-    background: var(--bg);
-    color: var(--text);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-height: 100vh;
-    user-select: none;
-  }
-
-  .app {
-    width: 100%;
-    max-width: 560px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  /* Top Navigation & Controls */
-  .top-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    justify-content: space-between;
-    align-items: center;
-    background: var(--card);
-    padding: 8px 10px;
-    border-radius: 16px;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
-    border: 1px solid var(--border);
-  }
-
-  .pill-group {
-    display: flex;
-    background: #f1f5f9;
-    padding: 3px;
-    border-radius: 12px;
-    gap: 2px;
-  }
-
-  .pill {
-    border: none;
-    background: transparent;
-    padding: 6px 10px;
-    border-radius: 9px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--muted);
-    cursor: pointer;
-    transition: all 0.15s;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    white-space: nowrap;
-  }
-
-  .pill.active {
-    background: var(--card);
-    color: var(--primary);
-    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-  }
-
-  .icon-btn {
-    border: 1px solid var(--border);
-    background: var(--card);
-    color: var(--text);
-    padding: 6px 10px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    white-space: nowrap;
-  }
-
-  .icon-btn.active {
-    background: var(--primary-light);
-    border-color: var(--primary);
-    color: var(--primary);
-  }
-
-  .icon-btn.amber-pill {
-    background: var(--amber-light);
-    border-color: #fde68a;
-    color: #92400e;
-  }
-
-  /* Status Strip: Timer + Streak + Mastery Progress */
-  .status-strip {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-
-  .stat-box {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 8px 10px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    cursor: pointer;
-    transition: transform 0.1s, border-color 0.15s;
-  }
-
-  .stat-box:active {
-    transform: scale(0.98);
-  }
-
-  .stat-box.mastery-trigger {
-    border-color: #c7d2fe;
-    background: linear-gradient(180deg, #ffffff 0%, #f5f7ff 100%);
-  }
-
-  .stat-label {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--muted);
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .stat-value {
-    font-size: 16px;
-    font-weight: 800;
-    color: var(--text);
-    margin-top: 2px;
-  }
-
-  .stat-value.overtime {
-    color: var(--amber);
-    font-size: 13px;
-  }
-
-  /* Sprint Banner */
-  .sprint-bar {
-    background: #1e1b4b;
-    color: #ffffff;
-    border-radius: 14px;
-    padding: 8px 12px;
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 13px;
-    font-weight: 700;
-  }
-
-  .sprint-bar.visible {
-    display: flex;
-  }
-
-  .sprint-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .mini-btn {
-    background: rgba(255,255,255,0.16);
-    border: none;
-    color: #fff;
-    padding: 4px 8px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  /* Main Game Card */
-  .game-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 22px;
-    padding: 18px 14px;
-    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 14px;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .fact-stars {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--muted);
-    background: #f8fafc;
-    padding: 4px 12px;
-    border-radius: 99px;
-    border: 1px solid var(--border);
-  }
-
-  /* Strictly Single-Line Equation */
-  .equation-row {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: center;
-    gap: clamp(6px, 2vw, 12px);
-    width: 100%;
-    white-space: nowrap;
-    font-size: clamp(32px, 8.5vw, 54px);
-    font-weight: 900;
-    color: var(--text);
-    line-height: 1.1;
-    padding: 6px 2px;
-  }
-
-  .eq-part {
-    white-space: nowrap;
-    flex-shrink: 1;
-  }
-
-  .answer-slot {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: clamp(58px, 16vw, 88px);
-    height: clamp(50px, 13vw, 72px);
-    padding: 0 10px;
-    border-radius: 16px;
-    background: var(--primary-light);
-    border: 3px solid var(--primary);
-    color: var(--primary);
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  .answer-slot.wrong {
-    background: var(--danger-light);
-    border-color: var(--danger);
-    color: var(--danger);
-    font-size: clamp(24px, 6.5vw, 40px);
-  }
-
-  .answer-slot.correct {
-    background: var(--success-light);
-    border-color: var(--success);
-    color: var(--success);
-  }
-
-  .feedback-banner {
-    min-height: 28px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    font-size: 15px;
-    font-weight: 700;
-    text-align: center;
-    padding: 4px 12px;
-    border-radius: 10px;
-  }
-
-  .feedback-banner.wrong {
-    background: var(--danger-light);
-    color: var(--danger);
-  }
-
-  .feedback-banner.slow {
-    background: var(--amber-light);
-    color: #92400e;
-  }
-
-  .feedback-banner.fast {
-    background: var(--success-light);
-    color: var(--success);
-  }
-
-  /* Multiple Choice Grid */
-  .choices-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-    width: 100%;
-  }
-
-  .choice-btn {
-    background: #f8fafc;
-    border: 2px solid var(--border);
-    border-radius: 16px;
-    padding: 16px;
-    font-size: 28px;
-    font-weight: 800;
-    color: var(--text);
-    cursor: pointer;
-    transition: transform 0.08s, background 0.12s, border-color 0.12s;
-  }
-
-  .choice-btn:active {
-    transform: scale(0.97);
-    background: var(--primary-light);
-    border-color: var(--primary);
-  }
-
-  /* Keypad Grid */
-  .keypad-wrap {
-    width: 100%;
-    max-width: 340px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .keypad-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-
-  .key-btn {
-    background: #f8fafc;
-    border: 2px solid var(--border);
-    border-radius: 14px;
-    height: 54px;
-    font-size: 24px;
-    font-weight: 800;
-    color: var(--text);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .key-btn:active {
-    background: var(--primary-light);
-    border-color: var(--primary);
-    transform: scale(0.96);
-  }
-
-  .key-btn.action-clear {
-    background: #fff1f2;
-    border-color: #fecdd3;
-    color: var(--danger);
-    font-size: 16px;
-  }
-
-  .key-btn.action-ok {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: #ffffff;
-    font-size: 18px;
-  }
-
-  /* Bottom Bar */
-  .bottom-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    justify-content: space-between;
-  }
-
-  .bottom-bar .icon-btn {
-    flex: 1;
-    justify-content: center;
-    padding: 10px 8px;
-  }
-
-  /* Modals */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.55);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 14px;
-    z-index: 100;
-  }
-
-  .modal-backdrop.open {
-    display: flex;
-  }
-
-  .modal-card {
-    background: var(--card);
-    border-radius: 22px;
-    width: 100%;
-    max-width: 520px;
-    max-height: 88vh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
-  }
-
-  .modal-header {
-    padding: 14px 18px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .modal-title {
-    font-size: 18px;
-    font-weight: 800;
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .close-btn {
-    border: none;
-    background: #f1f5f9;
-    color: var(--text);
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    font-size: 18px;
-    font-weight: 800;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .modal-body {
-    padding: 16px 18px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .modal-footer {
-    padding: 12px 18px;
-    border-top: 1px solid var(--border);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    background: #f8fafc;
-  }
-
-  /* Mastery Grid Styling */
-  .mastery-summary-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: var(--primary-light);
-    padding: 10px 14px;
-    border-radius: 14px;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--primary);
-  }
-
-  .mastery-tabs {
-    display: flex;
-    gap: 6px;
-  }
-
-  .mastery-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-    gap: 8px;
-  }
-
-  .fact-tile {
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 8px 4px;
-    text-align: center;
-    background: #f8fafc;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-  }
-
-  .fact-tile.mastered {
-    background: var(--success-light);
-    border-color: #86efac;
-  }
-
-  .fact-tile.learning {
-    background: var(--amber-light);
-    border-color: #fde68a;
-  }
-
-  .fact-tile-eq {
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--text);
-    white-space: nowrap;
-  }
-
-  .fact-tile-stars {
-    display: flex;
-    gap: 2px;
-  }
-
-  /* Summary & Report Tables */
-  .summary-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-  }
-
-  .summary-card {
-    background: #f8fafc;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 12px;
-    text-align: center;
-  }
-
-  .summary-num {
-    font-size: 24px;
-    font-weight: 900;
-    color: var(--primary);
-  }
-
-  .summary-lbl {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--muted);
-    margin-top: 2px;
-  }
-
-  .report-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-  }
-
-  .report-table th {
-    text-align: left;
-    padding: 8px 6px;
-    border-bottom: 2px solid var(--border);
-    color: var(--muted);
-    font-weight: 800;
-  }
-
-  .report-table td {
-    padding: 8px 6px;
-    border-bottom: 1px solid var(--border);
-    font-weight: 700;
-  }
-
-  .time-presets {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-
-  .preset-btn {
-    border: 2px solid var(--border);
-    background: #f8fafc;
-    border-radius: 12px;
-    padding: 12px;
-    font-size: 16px;
-    font-weight: 800;
-    cursor: pointer;
-  }
-
-  .preset-btn.selected {
-    border-color: var(--primary);
-    background: var(--primary-light);
-    color: var(--primary);
-  }
-
-  /* Celebration Overlay */
-  .celebration-overlay {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 200;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-  }
-
-  .celebration-overlay.active {
-    display: flex;
-  }
-
-  .celebration-badge {
-    background: #ffffff;
-    border: 4px solid #f59e0b;
-    border-radius: 24px;
-    padding: 18px 28px;
-    box-shadow: 0 12px 32px rgba(0,0,0,0.2);
-    text-align: center;
-    animation: popBounce 0.5s ease-out;
-  }
-
-  .celebration-title {
-    font-size: 24px;
-    font-weight: 900;
-    color: #d97706;
-    margin-top: 6px;
-  }
-
-  @keyframes popBounce {
-    0% { transform: scale(0.4); opacity: 0; }
-    70% { transform: scale(1.08); opacity: 1; }
-    100% { transform: scale(1); opacity: 1; }
-  }
-
-  .particle {
-    position: fixed;
-    top: -20px;
-    animation: fall linear forwards;
-  }
-
-  @keyframes fall {
-    to {
-      transform: translateY(105vh) rotate(540deg);
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Family Learning Suite</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-dark: #3730a3;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --pink: #ec4899;
+      --sky: #0ea5e9;
+      --border: #e2e8f0;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
     }
-  }
-</style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      padding-bottom: 48px;
+    }
+    .container { max-width: 760px; margin: 0 auto; }
+    .header {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 46px; height: 46px; border-radius: 14px;
+      background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+      display: flex; align-items: center; justify-content: center; color: #fff;
+    }
+    .brand h1 { margin: 0; font-size: 1.35rem; font-weight: 800; }
+    .brand p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 999px;
+      border: 1.5px solid var(--border); background: #f8fafc;
+      font-weight: 700; font-size: 0.85rem; cursor: pointer; color: var(--text);
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; }
+    .dot.online { background: var(--green); }
+    .dot.offline { background: var(--amber); }
+
+    .section-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .section-title {
+      font-size: 0.85rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--muted); margin: 0 0 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .kid-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .kid-btn {
+      padding: 10px 18px; border-radius: 14px; border: 2px solid var(--border);
+      background: #fff; font-size: 1rem; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px; color: var(--text);
+      transition: all 0.15s ease;
+    }
+    .kid-btn.active {
+      border-color: var(--primary); background: #eef2ff; color: var(--primary-dark);
+    }
+    .add-kid-btn {
+      padding: 10px 14px; border-radius: 14px; border: 2px dashed #cbd5e1;
+      background: transparent; font-size: 0.9rem; font-weight: 700;
+      color: var(--muted); cursor: pointer;
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .game-card {
+      background: var(--card);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      text-decoration: none;
+      color: var(--text);
+      border: 2px solid transparent;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .game-card:active { transform: scale(0.98); }
+    .game-card:hover { border-color: var(--primary); }
+    .game-icon {
+      width: 54px; height: 54px; border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 14px; color: #fff;
+    }
+    .game-card h2 { margin: 0 0 6px; font-size: 1.2rem; font-weight: 800; }
+    .game-card p { margin: 0 0 14px; font-size: 0.9rem; color: var(--muted); line-height: 1.4; }
+    .badge {
+      display: inline-block; align-self: flex-start;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;
+    }
+
+    .parent-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+    }
+    .btn {
+      padding: 12px 18px; border-radius: 14px; border: none;
+      font-size: 0.95rem; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 22px; max-width: 680px; width: 100%;
+      max-height: 88vh; overflow-y: auto; padding: 22px; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .modal-header h3 { margin: 0; font-size: 1.25rem; font-weight: 800; }
+    .close-btn {
+      background: #f1f5f9; border: none; width: 36px; height: 36px;
+      border-radius: 50%; font-size: 1.2rem; font-weight: 800; cursor: pointer;
+    }
+    input[type="text"] {
+      width: 100%; padding: 12px 14px; border-radius: 12px;
+      border: 2px solid var(--border); font-size: 1rem; font-weight: 700;
+      margin-bottom: 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 8px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 800; font-size: 0.78rem; text-transform: uppercase; }
+    .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .stat-box { background: #f8fafc; border-radius: 14px; padding: 12px; text-align: center; border: 1px solid var(--border); }
+    .stat-box .num { font-size: 1.4rem; font-weight: 900; color: var(--primary); }
+    .stat-box .lbl { font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+  </style>
 </head>
 <body>
-
-<div class="app">
-  <!-- Top Controls -->
-  <div class="top-bar">
-    <div class="pill-group" role="group" aria-label="Number Range">
-      <button class="pill active" id="range10Btn" onclick="setRange(10)">Up to 10</button>
-      <button class="pill" id="range20Btn" onclick="setRange(20)">Up to 20</button>
-    </div>
-
-    <div class="pill-group" role="group" aria-label="Input Mode">
-      <button class="pill active" id="modeKeypadBtn" onclick="setInputMode('keypad')">Keypad</button>
-      <button class="pill" id="modeChoiceBtn" onclick="setInputMode('choice')">Choices</button>
-    </div>
-
-    <button class="icon-btn active" id="celebToggleBtn" onclick="toggleCelebrations()" title="Toggle 10-fact surprises">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-      <span id="celebToggleText">Surprises: ON</span>
-    </button>
-  </div>
-
-  <!-- Status Strip -->
-  <div class="status-strip">
-    <div class="stat-box" onclick="openTimerModal()" title="Set practice timer">
-      <span class="stat-label">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        Practice Time
-      </span>
-      <span class="stat-value" id="sessionTimerDisplay">15:00</span>
-    </div>
-
-    <div class="stat-box">
-      <span class="stat-label">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-        Next Surprise
-      </span>
-      <span class="stat-value" id="streakDisplay">0 / 10</span>
-    </div>
-
-    <div class="stat-box mastery-trigger" onclick="openMasteryModal()" title="View all fact mastery stars">
-      <span class="stat-label">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="#f59e0b" stroke="#d97706" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-        Mastery Map
-      </span>
-      <span class="stat-value" id="masteryCountDisplay">0 / 0</span>
-    </div>
-  </div>
-
-  <!-- 5-Minute Sprint Banner -->
-  <div class="sprint-bar" id="sprintBanner">
-    <div>
-      <span>5-Min Sprint: </span>
-      <span id="sprintProgressText">1 / 50</span>
-      <span id="sprintClockWrap"> &bull; <span id="sprintClockText">05:00</span></span>
-    </div>
-    <div class="sprint-actions">
-      <button class="mini-btn" id="hideSprintClockBtn" onclick="toggleSprintClock()">Hide Clock</button>
-      <button class="mini-btn" onclick="endSprintEarly()">Quit</button>
-    </div>
-  </div>
-
-  <!-- Main Question Card -->
-  <div class="game-card">
-    <div class="fact-stars" id="currentFactStars">
-      <span>Fact Stars:</span>
-      <span id="starIconsRow"></span>
-    </div>
-
-    <div class="equation-row" id="equationRow">
-      <span class="eq-part" id="numA">4</span>
-      <span class="eq-part" id="opSymbol">+</span>
-      <span class="eq-part" id="numB">3</span>
-      <span class="eq-part">=</span>
-      <span class="answer-slot" id="answerSlot">?</span>
-    </div>
-
-    <div class="feedback-banner" id="feedbackBanner">Type or tap the answer!</div>
-
-    <!-- Multiple Choice Area -->
-    <div class="choices-grid" id="choicesArea" style="display:none;"></div>
-
-    <!-- Keypad Area -->
-    <div class="keypad-wrap" id="keypadArea">
-      <div class="keypad-grid">
-        <button class="key-btn" onclick="pressDigit(1)">1</button>
-        <button class="key-btn" onclick="pressDigit(2)">2</button>
-        <button class="key-btn" onclick="pressDigit(3)">3</button>
-        <button class="key-btn" onclick="pressDigit(4)">4</button>
-        <button class="key-btn" onclick="pressDigit(5)">5</button>
-        <button class="key-btn" onclick="pressDigit(6)">6</button>
-        <button class="key-btn" onclick="pressDigit(7)">7</button>
-        <button class="key-btn" onclick="pressDigit(8)">8</button>
-        <button class="key-btn" onclick="pressDigit(9)">9</button>
-        <button class="key-btn action-clear" onclick="clearInput()">Clear</button>
-        <button class="key-btn" onclick="pressDigit(0)">0</button>
-        <button class="key-btn action-ok" onclick="submitTyped()">OK</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bottom Action Buttons -->
-  <div class="bottom-bar">
-    <button class="icon-btn amber-pill" id="sprintStartBtn" onclick="startSprint()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-      <span>5-Min Sprint (50)</span>
-    </button>
-
-    <button class="icon-btn" onclick="openMasteryModal()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b" stroke="#d97706" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-      <span>Mastery</span>
-    </button>
-
-    <button class="icon-btn" onclick="openReportModal()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-      <span>Report</span>
-    </button>
-  </div>
-</div>
-
-<!-- Celebration Overlay -->
-<div class="celebration-overlay" id="celebrationOverlay">
-  <div class="celebration-badge">
-    <div id="celebrationSvg"></div>
-    <div class="celebration-title" id="celebrationText">10 In A Row!</div>
-  </div>
-</div>
-
-<!-- Mastery Modal -->
-<div class="modal-backdrop" id="masteryModal">
-  <div class="modal-card">
-    <div class="modal-header">
-      <h2 class="modal-title">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="#f59e0b" stroke="#d97706" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-        Fact Mastery Tracker
-      </h2>
-      <button class="close-btn" onclick="closeModal('masteryModal')">&times;</button>
-    </div>
-    <div class="modal-body">
-      <div class="mastery-summary-bar">
-        <span id="masteryModalStat">0 of 0 Mastered (3 Fast Stars &lt;6s)</span>
-        <div class="pill-group">
-          <button class="pill active" id="mTabAll" onclick="setMasteryFilter('all')">All</button>
-          <button class="pill" id="mTabAdd" onclick="setMasteryFilter('+')">Add (+)</button>
-          <button class="pill" id="mTabSub" onclick="setMasteryFilter('-')">Sub (-)</button>
+  <div class="container">
+    <div class="header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        </div>
+        <div>
+          <h1>Learning Suite</h1>
+          <p id="welcomeSub">Pick who is playing today</p>
         </div>
       </div>
-      <div class="mastery-grid" id="masteryGrid"></div>
+      <button class="sync-pill" onclick="openFamilyModal()">
+        <span class="dot" id="syncDot"></span>
+        <span id="familyBadge">Guest Mode (Local)</span>
+      </button>
     </div>
-    <div class="modal-footer">
-      <button class="icon-btn" style="color:var(--danger); border-color:#fecaca;" onclick="resetMastery()">Reset Device Mastery</button>
-      <button class="icon-btn active" onclick="closeModal('masteryModal')">Done</button>
+
+    <div class="section-card">
+      <div class="section-title">
+        <span>Active Learner</span>
+        <span style="font-size:0.78rem;font-weight:700;" id="cloudStatusText">Saved on this device</span>
+      </div>
+      <div class="kid-row" id="kidList"></div>
+    </div>
+
+    <div class="games-grid">
+      <a class="game-card" href="math-facts.html">
+        <div>
+          <div class="game-icon" style="background: linear-gradient(135deg, #4f46e5, #6366f1);">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+          <h2>1st Grade Math Facts</h2>
+          <p>Addition &amp; subtraction up to 10 or 20, 6-second speed stars, and 5-minute 50-fact sprint.</p>
+        </div>
+        <span class="badge" style="background:#eef2ff;color:#4338ca;">Grade 1 &bull; Speed &amp; Mastery</span>
+      </a>
+
+      <a class="game-card" href="sight-words.html">
+        <div>
+          <div class="game-icon" style="background: linear-gradient(135deg, #ec4899, #f43f5e);">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </div>
+          <h2>Sight Words</h2>
+          <p>Custom &amp; shared weekly word lists with Got It, Maybe, and Missed tracking plus 3-star mastery.</p>
+        </div>
+        <span class="badge" style="background:#fce7f3;color:#be185d;">Reading &bull; Custom Lists</span>
+      </a>
+
+      <a class="game-card" href="prek-counting.html">
+        <div>
+          <div class="game-icon" style="background: linear-gradient(135deg, #10b981, #059669);">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+          <h2>Pre-K Counting</h2>
+          <p>Tap-to-count pictures from 1 to 10 with numbered badges and big number matching.</p>
+        </div>
+        <span class="badge" style="background:#d1fae5;color:#047857;">Pre-K &bull; Numbers 1-10</span>
+      </a>
+    </div>
+
+    <div class="section-card">
+      <div class="parent-bar">
+        <div>
+          <div style="font-weight:800;font-size:1rem;">Parent Progress Dashboard</div>
+          <div style="font-size:0.85rem;color:var(--muted);">Check daily practice minutes, accuracy, and mastered stars across devices.</div>
+        </div>
+        <button class="btn btn-primary" onclick="openProgressModal()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          View Progress
+        </button>
+      </div>
     </div>
   </div>
-</div>
 
-<!-- Practice Time Goal Modal -->
-<div class="modal-backdrop" id="timerModal">
-  <div class="modal-card">
-    <div class="modal-header">
-      <h2 class="modal-title">Set Practice Time Goal</h2>
-      <button class="close-btn" onclick="closeModal('timerModal')">&times;</button>
-    </div>
-    <div class="modal-body">
-      <p style="margin:0; font-size:14px; color:var(--muted); font-weight:600;">
-        Choose total practice minutes. If time runs out during a 5-Minute Sprint, it will let her finish the sprint first!
+  <div class="modal-backdrop" id="familyModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Family Cloud Sync (Optional)</h3>
+        <button class="close-btn" onclick="closeModal('familyModal')">&times;</button>
+      </div>
+      <p style="font-size:0.9rem;color:var(--muted);line-height:1.45;margin-top:0;">
+        Enter a <strong>Family Code</strong> (e.g., <code>COXFAM</code>) to sync custom word lists, 3-star mastery, and daily practice reports between your phone and the kids' tablets. Leave blank to save only on this device.
       </p>
-      <div class="time-presets">
-        <button class="preset-btn" onclick="selectPresetMinutes(5)">5 min</button>
-        <button class="preset-btn" onclick="selectPresetMinutes(10)">10 min</button>
-        <button class="preset-btn selected" onclick="selectPresetMinutes(15)">15 min</button>
-        <button class="preset-btn" onclick="selectPresetMinutes(20)">20 min</button>
-        <button class="preset-btn" onclick="selectPresetMinutes(25)">25 min</button>
-        <button class="preset-btn" onclick="selectPresetMinutes(30)">30 min</button>
-      </div>
-      <div style="display:flex; gap:8px; align-items:center;">
-        <input type="number" id="customMinutesInput" min="1" max="120" placeholder="Custom minutes..." style="flex:1; padding:10px; border-radius:10px; border:1px solid var(--border); font-size:15px; font-weight:700;">
-        <button class="icon-btn active" onclick="applyCustomMinutes()">Start</button>
+      <input type="text" id="familyCodeInput" placeholder="Enter Family Code (or leave blank)" maxlength="24" />
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-secondary" onclick="clearFamilyCode()">Use Local Only</button>
+        <button class="btn btn-primary" onclick="saveFamilyCode()">Save &amp; Sync</button>
       </div>
     </div>
   </div>
-</div>
 
-<!-- Session Summary Modal -->
-<div class="modal-backdrop" id="summaryModal">
-  <div class="modal-card">
-    <div class="modal-header">
-      <h2 class="modal-title" id="summaryModalTitle">Practice Complete!</h2>
-      <button class="close-btn" onclick="closeModal('summaryModal')">&times;</button>
-    </div>
-    <div class="modal-body">
-      <div class="summary-grid">
-        <div class="summary-card">
-          <div class="summary-num" id="sumCompleted">0</div>
-          <div class="summary-lbl">Facts Completed</div>
-        </div>
-        <div class="summary-card">
-          <div class="summary-num" id="sumAvgSpeed">0.0s</div>
-          <div class="summary-lbl">Avg Speed / Fact</div>
-        </div>
-        <div class="summary-card">
-          <div class="summary-num" style="color:var(--success);" id="sumRight">0</div>
-          <div class="summary-lbl">Right (1st Try)</div>
-        </div>
-        <div class="summary-card">
-          <div class="summary-num" style="color:var(--danger);" id="sumWrong">0</div>
-          <div class="summary-lbl">Wrong Attempts</div>
-        </div>
+  <div class="modal-backdrop" id="progressModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="progressTitle">Progress Report</h3>
+        <button class="close-btn" onclick="closeModal('progressModal')">&times;</button>
       </div>
-      <div id="sprintScoreNote" style="display:none; background:var(--primary-light); color:var(--primary); padding:10px; border-radius:12px; font-weight:800; text-align:center;"></div>
-    </div>
-    <div class="modal-footer">
-      <button class="icon-btn" onclick="closeModal('summaryModal'); openReportModal();">View Daily Report</button>
-      <button class="icon-btn active" onclick="restartPracticeSession()">Practice Again</button>
-    </div>
-  </div>
-</div>
-
-<!-- Daily Report Modal -->
-<div class="modal-backdrop" id="reportModal">
-  <div class="modal-card">
-    <div class="modal-header">
-      <h2 class="modal-title">Daily Practice Report</h2>
-      <button class="close-btn" onclick="closeModal('reportModal')">&times;</button>
-    </div>
-    <div class="modal-body">
-      <div id="reportTableWrap"></div>
-    </div>
-    <div class="modal-footer">
-      <button class="icon-btn" style="color:var(--danger); border-color:#fecaca;" onclick="clearDailyReport()">Clear Report</button>
-      <button class="icon-btn active" onclick="closeModal('reportModal')">Close</button>
-    </div>
-  </div>
-</div>
-
-<script>
-  const STORAGE_MASTERY_KEY = 'math1st_mastery_v5';
-  const STORAGE_REPORT_KEY = 'math1st_daily_report_v5';
-
-  let maxRange = 10;
-  let inputMode = 'keypad';
-  let celebrationsOn = true;
-  let masteryFilter = 'all';
-
-  let masteryData = JSON.parse(localStorage.getItem(STORAGE_MASTERY_KEY) || '{}');
-  let dailyReport = JSON.parse(localStorage.getItem(STORAGE_REPORT_KEY) || '{}');
-
-  let currentFact = null;
-  let typedBuffer = '';
-  let hadWrongAttempt = false;
-  let questionStartTime = Date.now();
-  let streakCount = 0;
-  let celebrationIndex = 0;
-  let lockInput = false;
-
-  // Overall Practice Goal Timer
-  let goalTotalSeconds = 15 * 60;
-  let goalRemainingSeconds = 15 * 60;
-  let goalOvertimeWaitingForSprint = false;
-  let sessionStats = { completed: 0, rightFirstTry: 0, wrongAttempts: 0, totalAnswerMs: 0 };
-
-  // 5-Minute Sprint State
-  let sprintActive = false;
-  let sprintTotalQuestions = 50;
-  let sprintCompleted = 0;
-  let sprintRight = 0;
-  let sprintWrong = 0;
-  let sprintTotalMs = 0;
-  let sprintRemainingSeconds = 5 * 60;
-  let sprintClockHidden = false;
-
-  function starSvg(filled) {
-    return filled
-      ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="#f59e0b" stroke="#d97706" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
-      : '<svg width="15" height="15" viewBox="0 0 24 24" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
-  }
-
-  function buildFactPool(range) {
-    const facts = [];
-    for (let a = 0; a <= range; a++) {
-      for (let b = 0; b <= range; b++) {
-        if (a + b <= range) {
-          facts.push({ id: `${a}+${b}`, a, op: '+', b, ans: a + b });
-        }
-        if (a >= b && a <= range) {
-          facts.push({ id: `${a}-${b}`, a, op: '-', b, ans: a - b });
-        }
-      }
-    }
-    return facts;
-  }
-
-  function getStars(factId) {
-    return masteryData[factId] || 0;
-  }
-
-  function setStars(factId, count) {
-    masteryData[factId] = Math.max(0, Math.min(3, count));
-    localStorage.setItem(STORAGE_MASTERY_KEY, JSON.stringify(masteryData));
-    updateMasteryCounter();
-  }
-
-  function updateMasteryCounter() {
-    const pool = buildFactPool(maxRange);
-    const mastered = pool.filter(f => getStars(f.id) >= 3).length;
-    document.getElementById('masteryCountDisplay').textContent = `${mastered} / ${pool.length}`;
-  }
-
-  function pickNextFact() {
-    const pool = buildFactPool(maxRange);
-    const unmastered = pool.filter(f => getStars(f.id) < 3);
-    const mastered = pool.filter(f => getStars(f.id) >= 3);
-
-    let candidateList = unmastered;
-    if (unmastered.length === 0 || (mastered.length > 0 && Math.random() < 0.12)) {
-      candidateList = mastered;
-    }
-
-    let next = candidateList[Math.floor(Math.random() * candidateList.length)];
-    if (currentFact && candidateList.length > 1 && next.id === currentFact.id) {
-      next = candidateList[(candidateList.indexOf(next) + 1) % candidateList.length];
-    }
-
-    currentFact = next;
-    typedBuffer = '';
-    hadWrongAttempt = false;
-    lockInput = false;
-    questionStartTime = Date.now();
-
-    document.getElementById('numA').textContent = currentFact.a;
-    document.getElementById('opSymbol').textContent = currentFact.op === '-' ? '\u2212' : '+';
-    document.getElementById('numB').textContent = currentFact.b;
-
-    const slot = document.getElementById('answerSlot');
-    slot.textContent = '?';
-    slot.className = 'answer-slot';
-
-    const fb = document.getElementById('feedbackBanner');
-    fb.textContent = inputMode === 'keypad' ? 'Type the answer!' : 'Tap the answer!';
-    fb.className = 'feedback-banner';
-
-    renderCurrentFactStars();
-    if (inputMode === 'choice') {
-      renderChoices();
-    }
-  }
-
-  function renderCurrentFactStars() {
-    const s = getStars(currentFact.id);
-    document.getElementById('starIconsRow').innerHTML = starSvg(s >= 1) + starSvg(s >= 2) + starSvg(s >= 3);
-  }
-
-  function renderChoices() {
-    const ans = currentFact.ans;
-    const set = new Set([ans]);
-    while (set.size < 4) {
-      const offset = Math.floor(Math.random() * 7) - 3;
-      const cand = ans + offset;
-      if (cand >= 0 && cand <= maxRange) set.add(cand);
-    }
-    const arr = Array.from(set).sort(() => Math.random() - 0.5);
-    const area = document.getElementById('choicesArea');
-    area.innerHTML = arr.map(v => `<button class="choice-btn" onclick="evaluateAnswer(${v})">${v}</button>`).join('');
-  }
-
-  function pressDigit(d) {
-    if (lockInput || inputMode !== 'keypad') return;
-    if (typedBuffer.length >= 2) return;
-    typedBuffer += String(d);
-    document.getElementById('answerSlot').textContent = typedBuffer;
-
-    const targetLen = String(currentFact.ans).length;
-    if (typedBuffer.length === targetLen) {
-      evaluateAnswer(parseInt(typedBuffer, 10));
-    }
-  }
-
-  function clearInput() {
-    if (lockInput) return;
-    typedBuffer = '';
-    document.getElementById('answerSlot').textContent = '?';
-  }
-
-  function submitTyped() {
-    if (lockInput || typedBuffer === '') return;
-    evaluateAnswer(parseInt(typedBuffer, 10));
-  }
-
-  function recordDailyStat(isRightFirstTry, isWrong, elapsedMs) {
-    const today = new Date().toISOString().slice(0, 10);
-    if (!dailyReport[today]) {
-      dailyReport[today] = { seconds: 0, right: 0, wrong: 0, totalMs: 0, count: 0 };
-    }
-    if (isRightFirstTry) dailyReport[today].right += 1;
-    if (isWrong) dailyReport[today].wrong += 1;
-    if (elapsedMs > 0) {
-      dailyReport[today].totalMs += elapsedMs;
-      dailyReport[today].count += 1;
-    }
-    localStorage.setItem(STORAGE_REPORT_KEY, JSON.stringify(dailyReport));
-  }
-
-  function evaluateAnswer(val) {
-    if (lockInput) return;
-    const slot = document.getElementById('answerSlot');
-    const fb = document.getElementById('feedbackBanner');
-
-    if (val === currentFact.ans) {
-      lockInput = true;
-      const elapsedMs = Date.now() - questionStartTime;
-      const fastEnough = elapsedMs <= 6000;
-
-      slot.textContent = currentFact.ans;
-      slot.className = 'answer-slot correct';
-
-      sessionStats.completed += 1;
-      sessionStats.totalAnswerMs += elapsedMs;
-
-      if (!hadWrongAttempt) {
-        sessionStats.rightFirstTry += 1;
-        recordDailyStat(true, false, elapsedMs);
-        if (sprintActive) sprintRight += 1;
-
-        if (fastEnough) {
-          setStars(currentFact.id, getStars(currentFact.id) + 1);
-          fb.textContent = `Fast! (${(elapsedMs / 1000).toFixed(1)}s) +1 Star`;
-          fb.className = 'feedback-banner fast';
-        } else {
-          fb.textContent = `Right! (${(elapsedMs / 1000).toFixed(1)}s) Try under 6s for a star`;
-          fb.className = 'feedback-banner slow';
-        }
-      } else {
-        recordDailyStat(false, false, elapsedMs);
-        fb.textContent = 'Got it! Moving on...';
-        fb.className = 'feedback-banner fast';
-      }
-
-      renderCurrentFactStars();
-
-      streakCount += 1;
-      document.getElementById('streakDisplay').textContent = `${streakCount % 10} / 10`;
-
-      if (celebrationsOn && streakCount % 10 === 0) {
-        triggerSurpriseCelebration(streakCount);
-      }
-
-      if (sprintActive) {
-        sprintCompleted += 1;
-        sprintTotalMs += elapsedMs;
-        updateSprintUI();
-        if (sprintCompleted >= sprintTotalQuestions) {
-          setTimeout(() => finishSprint(true), 600);
-          return;
-        }
-      }
-
-      setTimeout(() => {
-        pickNextFact();
-      }, 650);
-
-    } else {
-      // Wrong answer: stay on problem, show correct answer, reset stars
-      hadWrongAttempt = true;
-      setStars(currentFact.id, 0);
-      renderCurrentFactStars();
-
-      sessionStats.wrongAttempts += 1;
-      recordDailyStat(false, true, 0);
-      if (sprintActive) sprintWrong += 1;
-
-      slot.textContent = `${val} -> ${currentFact.ans}`;
-      slot.className = 'answer-slot wrong';
-      fb.textContent = `Oops! ${currentFact.a} ${currentFact.op} ${currentFact.b} = ${currentFact.ans}. Tap ${currentFact.ans} to continue!`;
-      fb.className = 'feedback-banner wrong';
-      typedBuffer = '';
-    }
-  }
-
-  function triggerSurpriseCelebration(count) {
-    const themes = [
-      { title: `${count} Facts! Rainbow Confetti!`, color: '#4f46e5', svg: '<svg width="48" height="48" viewBox="0 0 24 24" fill="#f59e0b" stroke="#d97706" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' },
-      { title: `${count} Facts! Super Rocket!`, color: '#dc2626', svg: '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg>' },
-      { title: `${count} Facts! Gold Trophy!`, color: '#d97706', svg: '<svg width="48" height="48" viewBox="0 0 24 24" fill="#fbbf24" stroke="#b45309" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>' },
-      { title: `${count} Facts! Lightning Fast!`, color: '#059669', svg: '<svg width="48" height="48" viewBox="0 0 24 24" fill="#34d399" stroke="#059669" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>' }
-    ];
-    const theme = themes[celebrationIndex % themes.length];
-    celebrationIndex += 1;
-
-    const overlay = document.getElementById('celebrationOverlay');
-    document.getElementById('celebrationSvg').innerHTML = theme.svg;
-    const titleEl = document.getElementById('celebrationText');
-    titleEl.textContent = theme.title;
-    titleEl.style.color = theme.color;
-    overlay.classList.add('active');
-
-    const colors = ['#4f46e5', '#16a34a', '#f59e0b', '#ec4899', '#06b6d4'];
-    for (let i = 0; i < 28; i++) {
-      const p = document.createElement('div');
-      p.className = 'particle';
-      p.style.left = Math.random() * 100 + 'vw';
-      p.style.width = (8 + Math.random() * 8) + 'px';
-      p.style.height = (8 + Math.random() * 8) + 'px';
-      p.style.borderRadius = i % 2 === 0 ? '50%' : '3px';
-      p.style.background = colors[i % colors.length];
-      p.style.animationDuration = (1.1 + Math.random() * 0.9) + 's';
-      document.body.appendChild(p);
-      setTimeout(() => p.remove(), 2100);
-    }
-
-    setTimeout(() => {
-      overlay.classList.remove('active');
-    }, 1500);
-  }
-
-  /* Range, Mode, and Toggle Handlers */
-  function setRange(r) {
-    maxRange = r;
-    document.getElementById('range10Btn').classList.toggle('active', r === 10);
-    document.getElementById('range20Btn').classList.toggle('active', r === 20);
-    updateMasteryCounter();
-    pickNextFact();
-  }
-
-  function setInputMode(m) {
-    inputMode = m;
-    document.getElementById('modeKeypadBtn').classList.toggle('active', m === 'keypad');
-    document.getElementById('modeChoiceBtn').classList.toggle('active', m === 'choice');
-    document.getElementById('keypadArea').style.display = m === 'keypad' ? 'flex' : 'none';
-    document.getElementById('choicesArea').style.display = m === 'choice' ? 'grid' : 'none';
-    pickNextFact();
-  }
-
-  function toggleCelebrations() {
-    celebrationsOn = !celebrationsOn;
-    const btn = document.getElementById('celebToggleBtn');
-    btn.classList.toggle('active', celebrationsOn);
-    document.getElementById('celebToggleText').textContent = celebrationsOn ? 'Surprises: ON' : 'Surprises: OFF';
-  }
-
-  /* 5-Minute Sprint Mode */
-  function startSprint() {
-    sprintActive = true;
-    sprintCompleted = 0;
-    sprintRight = 0;
-    sprintWrong = 0;
-    sprintTotalMs = 0;
-    sprintRemainingSeconds = 5 * 60;
-    document.getElementById('sprintBanner').classList.add('visible');
-    updateSprintUI();
-    pickNextFact();
-  }
-
-  function updateSprintUI() {
-    document.getElementById('sprintProgressText').textContent = `${Math.min(sprintCompleted + 1, sprintTotalQuestions)} / ${sprintTotalQuestions}`;
-    const m = Math.floor(sprintRemainingSeconds / 60);
-    const s = sprintRemainingSeconds % 60;
-    document.getElementById('sprintClockText').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  }
-
-  function toggleSprintClock() {
-    sprintClockHidden = !sprintClockHidden;
-    document.getElementById('sprintClockWrap').style.display = sprintClockHidden ? 'none' : 'inline';
-    document.getElementById('hideSprintClockBtn').textContent = sprintClockHidden ? 'Show Clock' : 'Hide Clock';
-  }
-
-  function endSprintEarly() {
-    sprintActive = false;
-    document.getElementById('sprintBanner').classList.remove('visible');
-    if (goalOvertimeWaitingForSprint) {
-      goalOvertimeWaitingForSprint = false;
-      showSessionSummary('Practice Time Complete!');
-    }
-  }
-
-  function finishSprint(completedAll) {
-    sprintActive = false;
-    document.getElementById('sprintBanner').classList.remove('visible');
-
-    const pct = Math.round((sprintRight / sprintTotalQuestions) * 100);
-    const avgSec = sprintCompleted > 0 ? (sprintTotalMs / sprintCompleted / 1000).toFixed(1) : '0.0';
-
-    document.getElementById('summaryModalTitle').textContent = completedAll ? '5-Minute Sprint Complete!' : '5-Minute Sprint Time Up!';
-    document.getElementById('sumCompleted').textContent = `${sprintCompleted} / ${sprintTotalQuestions}`;
-    document.getElementById('sumAvgSpeed').textContent = `${avgSec}s`;
-    document.getElementById('sumRight').textContent = sprintRight;
-    document.getElementById('sumWrong').textContent = sprintWrong;
-
-    const note = document.getElementById('sprintScoreNote');
-    note.style.display = 'block';
-    note.textContent = `Sprint Accuracy: ${pct}% (1st-Grade Goal: 90% - 100%)`;
-
-    openModal('summaryModal');
-
-    if (goalOvertimeWaitingForSprint) {
-      goalOvertimeWaitingForSprint = false;
-    }
-  }
-
-  /* Overall Practice Timer & Summary */
-  function openTimerModal() {
-    openModal('timerModal');
-  }
-
-  function selectPresetMinutes(mins) {
-    goalTotalSeconds = mins * 60;
-    goalRemainingSeconds = goalTotalSeconds;
-    goalOvertimeWaitingForSprint = false;
-    sessionStats = { completed: 0, rightFirstTry: 0, wrongAttempts: 0, totalAnswerMs: 0 };
-    updateSessionTimerDisplay();
-    closeModal('timerModal');
-  }
-
-  function applyCustomMinutes() {
-    const val = parseInt(document.getElementById('customMinutesInput').value, 10);
-    if (val && val > 0) {
-      selectPresetMinutes(val);
-    }
-  }
-
-  function updateSessionTimerDisplay() {
-    const el = document.getElementById('sessionTimerDisplay');
-    if (goalOvertimeWaitingForSprint) {
-      el.textContent = 'Finishing Sprint...';
-      el.className = 'stat-value overtime';
-      return;
-    }
-    el.className = 'stat-value';
-    const m = Math.floor(goalRemainingSeconds / 60);
-    const s = goalRemainingSeconds % 60;
-    el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  }
-
-  function showSessionSummary(title) {
-    const avgSec = sessionStats.completed > 0
-      ? (sessionStats.totalAnswerMs / sessionStats.completed / 1000).toFixed(1)
-      : '0.0';
-
-    document.getElementById('summaryModalTitle').textContent = title;
-    document.getElementById('sumCompleted').textContent = sessionStats.completed;
-    document.getElementById('sumAvgSpeed').textContent = `${avgSec}s`;
-    document.getElementById('sumRight').textContent = sessionStats.rightFirstTry;
-    document.getElementById('sumWrong').textContent = sessionStats.wrongAttempts;
-    document.getElementById('sprintScoreNote').style.display = 'none';
-    openModal('summaryModal');
-  }
-
-  function restartPracticeSession() {
-    closeModal('summaryModal');
-    goalRemainingSeconds = goalTotalSeconds;
-    goalOvertimeWaitingForSprint = false;
-    sessionStats = { completed: 0, rightFirstTry: 0, wrongAttempts: 0, totalAnswerMs: 0 };
-    updateSessionTimerDisplay();
-    pickNextFact();
-  }
-
-  /* Mastery Modal Rendering */
-  function openMasteryModal() {
-    renderMasteryGrid();
-    openModal('masteryModal');
-  }
-
-  function setMasteryFilter(f) {
-    masteryFilter = f;
-    document.getElementById('mTabAll').classList.toggle('active', f === 'all');
-    document.getElementById('mTabAdd').classList.toggle('active', f === '+');
-    document.getElementById('mTabSub').classList.toggle('active', f === '-');
-    renderMasteryGrid();
-  }
-
-  function renderMasteryGrid() {
-    const fullPool = buildFactPool(maxRange);
-    const masteredCount = fullPool.filter(f => getStars(f.id) >= 3).length;
-    document.getElementById('masteryModalStat').textContent = `${masteredCount} of ${fullPool.length} Mastered (<6s)`;
-
-    const filtered = masteryFilter === 'all' ? fullPool : fullPool.filter(f => f.op === masteryFilter);
-    const grid = document.getElementById('masteryGrid');
-
-    grid.innerHTML = filtered.map(f => {
-      const s = getStars(f.id);
-      const cls = s >= 3 ? 'mastered' : (s > 0 ? 'learning' : '');
-      const opChar = f.op === '-' ? '\u2212' : '+';
-      return `
-        <div class="fact-tile ${cls}">
-          <div class="fact-tile-eq">${f.a} ${opChar} ${f.b} = ${f.ans}</div>
-          <div class="fact-tile-stars">${starSvg(s >= 1)}${starSvg(s >= 2)}${starSvg(s >= 3)}</div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  function resetMastery() {
-    masteryData = {};
-    localStorage.removeItem(STORAGE_MASTERY_KEY);
-    updateMasteryCounter();
-    renderMasteryGrid();
-    renderCurrentFactStars();
-  }
-
-  /* Daily Report Modal */
-  function openReportModal() {
-    const keys = Object.keys(dailyReport).sort().reverse();
-    const wrap = document.getElementById('reportTableWrap');
-    if (keys.length === 0) {
-      wrap.innerHTML = '<p style="text-align:center; color:var(--muted); font-weight:700;">No practice sessions logged on this device yet!</p>';
-    } else {
-      const rows = keys.map(date => {
-        const d = dailyReport[date];
-        const mins = Math.max(1, Math.round(d.seconds / 60));
-        const avg = d.count > 0 ? (d.totalMs / d.count / 1000).toFixed(1) + 's' : '-';
-        return `<tr>
-          <td>${date}</td>
-          <td>${mins} min</td>
-          <td style="color:var(--success);">${d.right}</td>
-          <td style="color:var(--danger);">${d.wrong}</td>
-          <td>${avg}</td>
-        </tr>`;
-      }).join('');
-
-      wrap.innerHTML = `
-        <table class="report-table">
+      <div class="kid-row" id="reportKidTabs" style="margin-bottom:14px;"></div>
+      <div class="stat-row">
+        <div class="stat-box"><div class="num" id="statMathMastered">0</div><div class="lbl">Math 3-Star Facts</div></div>
+        <div class="stat-box"><div class="num" id="statWordsMastered">0</div><div class="lbl">Words 3-Star Mastered</div></div>
+        <div class="stat-box"><div class="num" id="statPrekMastered">0</div><div class="lbl">Pre-K Numbers Mastered</div></div>
+      </div>
+      <div style="font-weight:800;font-size:0.9rem;margin-bottom:6px;">Daily Practice Log (All Games Combined)</div>
+      <div style="overflow-x:auto;">
+        <table>
           <thead>
             <tr>
               <th>Date</th>
-              <th>Time</th>
+              <th>Game</th>
+              <th>Minutes</th>
               <th>Right</th>
-              <th>Wrong</th>
+              <th>Wrong / Maybe</th>
               <th>Avg Speed</th>
             </tr>
           </thead>
-          <tbody>${rows}</tbody>
+          <tbody id="progressTableBody"></tbody>
         </table>
-      `;
-    }
-    openModal('reportModal');
-  }
+      </div>
+    </div>
+  </div>
 
-  function clearDailyReport() {
-    dailyReport = {};
-    localStorage.removeItem(STORAGE_REPORT_KEY);
-    openReportModal();
-  }
+  <script>
+    var SUPABASE_URL = "https://pumtkptjztjpmqntzrex.supabase.co";
+    var SUPABASE_KEY = "sb_publishable_lc7zRuRoptfWFULLvYEPbw_7aX0wgEW";
 
-  /* Modal Helpers */
-  function openModal(id) {
-    document.getElementById(id).classList.add('open');
-  }
+    var DEFAULT_KIDS = ["Hailey", "Mikayla"];
+    var state = {
+      familyCode: localStorage.getItem("ls_family_code") || "",
+      kids: JSON.parse(localStorage.getItem("ls_kids") || "null") || DEFAULT_KIDS,
+      activeKid: localStorage.getItem("ls_active_kid") || "Hailey"
+    };
 
-  function closeModal(id) {
-    document.getElementById(id).classList.remove('open');
-  }
-
-  /* Keyboard Support for Desktop Testing */
-  document.addEventListener('keydown', (e) => {
-    if (e.key >= '0' && e.key <= '9') pressDigit(parseInt(e.key, 10));
-    if (e.key === 'Backspace' || e.key === 'Escape') clearInput();
-    if (e.key === 'Enter') submitTyped();
-  });
-
-  /* Main 1-Second Clock Tick */
-  setInterval(() => {
-    const anyModalOpen = document.querySelector('.modal-backdrop.open');
-    if (anyModalOpen) return;
-
-    const today = new Date().toISOString().slice(0, 10);
-    if (!dailyReport[today]) {
-      dailyReport[today] = { seconds: 0, right: 0, wrong: 0, totalMs: 0, count: 0 };
-    }
-    dailyReport[today].seconds += 1;
-    if (dailyReport[today].seconds % 5 === 0) {
-      localStorage.setItem(STORAGE_REPORT_KEY, JSON.stringify(dailyReport));
+    function saveState() {
+      localStorage.setItem("ls_family_code", state.familyCode);
+      localStorage.setItem("ls_kids", JSON.stringify(state.kids));
+      localStorage.setItem("ls_active_kid", state.activeKid);
     }
 
-    if (sprintActive) {
-      if (sprintRemainingSeconds > 0) {
-        sprintRemainingSeconds -= 1;
-        updateSprintUI();
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, function(m) {
+        return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m];
+      });
+    }
+
+    function renderKids() {
+      var container = document.getElementById("kidList");
+      container.innerHTML = "";
+      state.kids.forEach(function(kid) {
+        var btn = document.createElement("button");
+        btn.className = "kid-btn" + (kid === state.activeKid ? " active" : "");
+        btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/></svg> ' + escapeHtml(kid);
+        btn.onclick = function() {
+          state.activeKid = kid;
+          saveState();
+          renderKids();
+        };
+        container.appendChild(btn);
+      });
+
+      var addBtn = document.createElement("button");
+      addBtn.className = "add-kid-btn";
+      addBtn.textContent = "+ Add Kid";
+      addBtn.onclick = function() {
+        var name = prompt("Enter child's name:");
+        if (name && name.trim()) {
+          var clean = name.trim();
+          if (state.kids.indexOf(clean) === -1) state.kids.push(clean);
+          state.activeKid = clean;
+          saveState();
+          renderKids();
+        }
+      };
+      container.appendChild(addBtn);
+
+      document.getElementById("welcomeSub").textContent = "Active learner: " + state.activeKid;
+      var badge = document.getElementById("familyBadge");
+      var dot = document.getElementById("syncDot");
+      var statusText = document.getElementById("cloudStatusText");
+      if (state.familyCode) {
+        badge.textContent = "Family: " + state.familyCode;
+        dot.className = "dot online";
+        statusText.textContent = "Cloud Sync + Local Backup Active";
       } else {
-        finishSprint(false);
+        badge.textContent = "Guest Mode (Local)";
+        dot.className = "dot offline";
+        statusText.textContent = "Saved on this device only";
+      }
+    }
+
+    function openFamilyModal() {
+      document.getElementById("familyCodeInput").value = state.familyCode;
+      document.getElementById("familyModal").classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function saveFamilyCode() {
+      var code = document.getElementById("familyCodeInput").value.trim().toUpperCase();
+      state.familyCode = code;
+      saveState();
+      renderKids();
+      closeModal("familyModal");
+      if (code) pullFromCloud();
+    }
+
+    function clearFamilyCode() {
+      state.familyCode = "";
+      saveState();
+      renderKids();
+      closeModal("familyModal");
+    }
+
+    function sbFetch(path) {
+      return fetch(SUPABASE_URL + "/rest/v1/" + path, {
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Authorization": "Bearer " + SUPABASE_KEY,
+          "Content-Type": "application/json"
+        }
+      }).then(function(res) {
+        if (!res.ok) throw new Error("Supabase error");
+        return res.text();
+      }).then(function(text) {
+        return text ? JSON.parse(text) : [];
+      });
+    }
+
+    function pullFromCloud() {
+      if (!state.familyCode) return Promise.resolve();
+      return sbFetch("suite_progress?family_code=eq." + encodeURIComponent(state.familyCode))
+        .then(function(rows) {
+          var foundKids = state.kids.slice();
+          rows.forEach(function(r) {
+            if (r.kid_name && foundKids.indexOf(r.kid_name) === -1) foundKids.push(r.kid_name);
+            var localKey = "ls_progress_" + r.kid_name + "_" + r.app_type;
+            localStorage.setItem(localKey, JSON.stringify({
+              mastery: r.mastery || {},
+              daily_logs: r.daily_logs || {}
+            }));
+          });
+          state.kids = foundKids;
+          saveState();
+          renderKids();
+        })
+        .catch(function() {
+          document.getElementById("syncDot").className = "dot offline";
+          document.getElementById("cloudStatusText").textContent = "Offline mode (using device cache)";
+        });
+    }
+
+    function openProgressModal() {
+      document.getElementById("progressModal").classList.add("open");
+      if (state.familyCode) {
+        pullFromCloud().then(function() { renderReportTabs(state.activeKid); });
+      } else {
+        renderReportTabs(state.activeKid);
+      }
+    }
+
+    function renderReportTabs(selectedKid) {
+      var tabs = document.getElementById("reportKidTabs");
+      tabs.innerHTML = "";
+      state.kids.forEach(function(k) {
+        var b = document.createElement("button");
+        b.className = "kid-btn" + (k === selectedKid ? " active" : "");
+        b.textContent = k;
+        b.onclick = function() { renderReportTabs(k); };
+        tabs.appendChild(b);
+      });
+      loadKidReport(selectedKid);
+    }
+
+    function getLocalProgress(kid, app) {
+      try {
+        return JSON.parse(localStorage.getItem("ls_progress_" + kid + "_" + app) || "null") || { mastery: {}, daily_logs: {} };
+      } catch (e) {
+        return { mastery: {}, daily_logs: {} };
+      }
+    }
+
+    function loadKidReport(kid) {
+      document.getElementById("progressTitle").textContent = kid + "'s Progress Report";
+      var math = getLocalProgress(kid, "math");
+      var words = getLocalProgress(kid, "words");
+      var prek = getLocalProgress(kid, "prek");
+
+      function countMastered(m) {
+        return Object.values(m || {}).filter(function(v) { return v >= 3; }).length;
+      }
+      document.getElementById("statMathMastered").textContent = countMastered(math.mastery);
+      document.getElementById("statWordsMastered").textContent = countMastered(words.mastery);
+      document.getElementById("statPrekMastered").textContent = countMastered(prek.mastery);
+
+      var rows = [];
+      function collectLogs(logsObj, gameLabel) {
+        Object.keys(logsObj || {}).forEach(function(date) {
+          var d = logsObj[date];
+          var total = (d.right || 0) + (d.wrong || 0) + (d.maybe || 0);
+          var avgSec = total > 0 && d.totalMs ? (d.totalMs / total / 1000).toFixed(1) + "s" : "-";
+          var mins = d.totalMs ? Math.max(1, Math.round(d.totalMs / 60000)) : (d.minutes || 0);
+          rows.push({
+            date: date,
+            game: gameLabel,
+            mins: mins,
+            right: d.right || 0,
+            other: (d.wrong || 0) + (d.maybe || 0),
+            avgSec: avgSec
+          });
+        });
+      }
+
+      collectLogs(math.daily_logs, "Math Facts");
+      collectLogs(words.daily_logs, "Sight Words");
+      collectLogs(prek.daily_logs, "Pre-K Counting");
+
+      rows.sort(function(a, b) { return b.date.localeCompare(a.date); });
+      const tbody = document.getElementById("progressTableBody");
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No practice sessions recorded yet for ' + escapeHtml(kid) + '.</td></tr>';
         return;
       }
+      tbody.innerHTML = rows.map(function(r) {
+        return '<tr>' +
+          '<td><strong>' + escapeHtml(r.date) + '</strong></td>' +
+          '<td>' + escapeHtml(r.game) + '</td>' +
+          '<td>' + r.mins + ' min</td>' +
+          '<td style="color:#059669;font-weight:800;">' + r.right + '</td>' +
+          '<td style="color:#d97706;font-weight:700;">' + r.other + '</td>' +
+          '<td>' + r.avgSec + '</td>' +
+        '</tr>';
+      }).join("");
     }
 
-    if (goalRemainingSeconds > 0) {
-      goalRemainingSeconds -= 1;
-      updateSessionTimerDisplay();
-      if (goalRemainingSeconds === 0) {
-        if (sprintActive) {
-          goalOvertimeWaitingForSprint = true;
-          updateSessionTimerDisplay();
-        } else {
-          showSessionSummary('Practice Time Complete!');
-        }
-      }
-    }
-  }, 1000);
-
-  // Initialize App
-  updateMasteryCounter();
-  updateSessionTimerDisplay();
-  pickNextFact();
-</script>
+    renderKids();
+    if (state.familyCode) pullFromCloud();
+  </script>
 </body>
 </html>

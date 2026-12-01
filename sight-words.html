@@ -343,6 +343,25 @@
     var SUPABASE_URL = "https://pumtkptjztjpmqntzrex.supabase.co";
     var SUPABASE_KEY = "sb_publishable_lc7zRuRoptfWFULLvYEPbw_7aX0wgEW";
 
+    // The new-style "sb_publishable_" keys are not JWTs, so they go in the apikey header only.
+    function sbHeaders(extra) {
+      var h = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
+      if (SUPABASE_KEY.indexOf("sb_") !== 0) h["Authorization"] = "Bearer " + SUPABASE_KEY;
+      if (extra) Object.keys(extra).forEach(function(k) { h[k] = extra[k]; });
+      return h;
+    }
+
+    // Remember the last cloud problem so the home page can show it.
+    function reportSync(res) {
+      try {
+        if (res && res.ok) { localStorage.removeItem("ls_sync_error"); return; }
+        if (!res) { localStorage.setItem("ls_sync_error", "Network error (could not reach the database)"); return; }
+        res.text().then(function(t) {
+          localStorage.setItem("ls_sync_error", res.status + ": " + String(t).slice(0, 200));
+        });
+      } catch (e) {}
+    }
+
     var GUEST = "__guest__";
     var activeKid = localStorage.getItem("ls_active_kid") || GUEST;
     if (activeKid === "Player 1") activeKid = GUEST; // legacy default name
@@ -433,12 +452,8 @@
         var rowId = familyCode + "_" + activeKid + "_words";
         fetch(SUPABASE_URL + "/rest/v1/suite_progress", {
           method: "POST",
-          headers: {
-            "apikey": SUPABASE_KEY,
-            "Authorization": "Bearer " + SUPABASE_KEY,
-            "Content-Type": "application/json",
-            "Prefer": "resolution=merge-duplicates"
-          },
+          headers: sbHeaders({ "Content-Type": "application/json",
+            "Prefer": "resolution=merge-duplicates" }),
           body: JSON.stringify({
             id: rowId,
             family_code: familyCode,
@@ -448,7 +463,7 @@
             daily_logs: progressData.daily_logs,
             updated_at: new Date().toISOString()
           })
-        }).catch(function() {});
+        }).then(reportSync).catch(function() { reportSync(null); });
       }
     }
 
@@ -458,10 +473,7 @@
         : "suite_lists?is_shared=eq.true";
 
       fetch(SUPABASE_URL + "/rest/v1/" + query, {
-        headers: {
-          "apikey": SUPABASE_KEY,
-          "Authorization": "Bearer " + SUPABASE_KEY
-        }
+        headers: sbHeaders()
       })
       .then(function(r) { return r.ok ? r.json() : []; })
       .then(function(rows) {
@@ -691,12 +703,8 @@
       if (familyCode || isShared) {
         fetch(SUPABASE_URL + "/rest/v1/suite_lists", {
           method: "POST",
-          headers: {
-            "apikey": SUPABASE_KEY,
-            "Authorization": "Bearer " + SUPABASE_KEY,
-            "Content-Type": "application/json",
-            "Prefer": "resolution=merge-duplicates"
-          },
+          headers: sbHeaders({ "Content-Type": "application/json",
+            "Prefer": "resolution=merge-duplicates" }),
           body: JSON.stringify(newObj)
         }).catch(function() {});
       }
@@ -715,10 +723,7 @@
       if (familyCode) {
         fetch(SUPABASE_URL + "/rest/v1/suite_lists?id=eq." + encodeURIComponent(id), {
           method: "DELETE",
-          headers: {
-            "apikey": SUPABASE_KEY,
-            "Authorization": "Bearer " + SUPABASE_KEY
-          }
+          headers: sbHeaders()
         }).catch(function() {});
       }
       renderListChips();

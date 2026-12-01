@@ -248,7 +248,9 @@
         Anyone can tap <strong>Guest</strong> and just play, with no setup. Progress is saved only in this browser. Enter a <strong>Family Code</strong> (e.g., <code>COXFAM</code>) to save your kids' progress, custom word lists, and practice reports to the cloud so they sync across your phone and the kids' tablets. Kids you add without a code stay on this device until you join a family.
       </p>
       <input type="text" id="familyCodeInput" placeholder="Family Code" maxlength="24" />
-      <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <div id="testResult" style="font-size:0.85rem;line-height:1.5;margin-bottom:10px;white-space:pre-wrap;"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
+        <button class="btn btn-secondary" onclick="testCloud()">Test Connection</button>
         <button class="btn btn-secondary" onclick="clearFamilyCode()">Use Local Only</button>
         <button class="btn btn-primary" onclick="saveFamilyCode()">Save &amp; Sync</button>
       </div>
@@ -371,7 +373,13 @@
       if (state.familyCode) {
         badge.textContent = "Family: " + state.familyCode;
         dot.className = "dot online";
-        statusText.textContent = guest ? "Guest play stays on this device" : "Saving to family cloud + this device";
+        var syncErr = localStorage.getItem("ls_sync_error");
+        if (syncErr) {
+          dot.className = "dot offline";
+          statusText.textContent = "Cloud problem: " + syncErr;
+        } else {
+          statusText.textContent = guest ? "Guest play stays on this device" : "Family code set (cloud saving on)";
+        }
       } else {
         badge.textContent = "No Family Code";
         dot.className = "dot offline";
@@ -413,6 +421,38 @@
       if (code) pullFromCloud();
     }
 
+    function testCloud() {
+      var out = document.getElementById("testResult");
+      var code = (document.getElementById("familyCodeInput").value.trim().toUpperCase()) || state.familyCode || "TESTCODE";
+      var lines = [];
+      function show() { out.textContent = lines.join("\n"); }
+      function step(label, p) {
+        return p.then(function(res) {
+          if (res.ok) { lines.push("OK   " + label); show(); return true; }
+          return res.text().then(function(t) {
+            lines.push("FAIL " + label + " -> " + res.status + " " + String(t).slice(0, 160)); show(); return false;
+          });
+        }, function(e) {
+          lines.push("FAIL " + label + " -> could not reach database (" + (e && e.message) + ")"); show(); return false;
+        });
+      }
+      lines.push("Testing..."); show();
+      var testId = code + "__connection_test";
+      step("Read from suite_progress", fetch(SUPABASE_URL + "/rest/v1/suite_progress?limit=1", { headers: sbHeaders() }))
+        .then(function() {
+          return step("Write a test row", fetch(SUPABASE_URL + "/rest/v1/suite_progress", {
+            method: "POST",
+            headers: sbHeaders({ "Prefer": "resolution=merge-duplicates" }),
+            body: JSON.stringify({ id: testId, family_code: code, kid_name: "__test__", app_type: "profile", mastery: {}, daily_logs: {}, updated_at: new Date().toISOString() })
+          }));
+        })
+        .then(function() {
+          return step("Delete the test row", fetch(SUPABASE_URL + "/rest/v1/suite_progress?id=eq." + encodeURIComponent(testId), {
+            method: "DELETE", headers: sbHeaders()
+          }));
+        });
+    }
+
     function clearFamilyCode() {
       state.familyCode = "";
       saveState();
@@ -421,19 +461,29 @@
     }
 
     function sbHeaders(extra) {
-      var h = {
-        "apikey": SUPABASE_KEY,
-        "Authorization": "Bearer " + SUPABASE_KEY,
-        "Content-Type": "application/json"
-      };
+      var h = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
+      // New-style "sb_publishable_" keys are not JWTs, so they go in the apikey header only.
+      if (SUPABASE_KEY.indexOf("sb_") !== 0) h["Authorization"] = "Bearer " + SUPABASE_KEY;
       if (extra) Object.keys(extra).forEach(function(k) { h[k] = extra[k]; });
       return h;
+    }
+
+    function reportSync(res) {
+      if (res && res.ok) { localStorage.removeItem("ls_sync_error"); return Promise.resolve(); }
+      if (!res) { localStorage.setItem("ls_sync_error", "Network error (could not reach the database)"); return Promise.resolve(); }
+      return res.text().then(function(t) {
+        localStorage.setItem("ls_sync_error", res.status + ": " + String(t).slice(0, 200));
+      });
     }
 
     function sbFetch(path) {
       return fetch(SUPABASE_URL + "/rest/v1/" + path, { headers: sbHeaders() })
         .then(function(res) {
-          if (!res.ok) throw new Error("Supabase error");
+          if (!res.ok) {
+            return res.text().then(function(t) {
+              throw new Error(res.status + ": " + String(t).slice(0, 200));
+            });
+          }
           return res.text();
         }).then(function(text) {
           return text ? JSON.parse(text) : [];
@@ -445,7 +495,8 @@
         method: "POST",
         headers: sbHeaders({ "Prefer": "resolution=merge-duplicates" }),
         body: JSON.stringify(row)
-      }).catch(function() {});
+      }).then(reportSync, function() { return reportSync(null); })
+        .then(function() { renderKids(); });
     }
 
     // A "profile" row records that a kid exists in the family, even before any games are played.
@@ -509,12 +560,15 @@
           if (state.activeKid !== GUEST && state.kids.indexOf(state.activeKid) === -1) {
             state.activeKid = GUEST;
           }
+          localStorage.removeItem("ls_sync_error");
           saveState();
           renderKids();
         })
-        .catch(function() {
+        .catch(function(err) {
+          var msg = (err && err.message && err.message !== "Failed to fetch") ? err.message : "Network error (could not reach the database)";
+          localStorage.setItem("ls_sync_error", msg);
           document.getElementById("syncDot").className = "dot offline";
-          document.getElementById("cloudStatusText").textContent = "Offline mode (using device cache)";
+          document.getElementById("cloudStatusText").textContent = "Cloud problem: " + msg;
         });
     }
 

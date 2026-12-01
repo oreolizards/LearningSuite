@@ -195,6 +195,7 @@
       border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 9px 6px;
       text-align: center; font-weight: 800; font-size: 0.92rem; background: #f8fafc;
     }
+    .word-cell.infocus { outline: 3px solid var(--primary); outline-offset: -2px; }
     .word-cell.m3 { background: #fef3c7; border-color: var(--amber); }
     .word-cell.m12 { background: #fce7f3; border-color: #f9a8d4; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
@@ -223,6 +224,10 @@
         </div>
       </div>
       <div class="chips-row" id="listChipsRow"></div>
+      <div class="controls-top" style="margin:10px 0 0;">
+        <span style="font-size:0.78rem;font-weight:800;color:var(--muted);text-transform:uppercase;">Practice a few words at a time:</span>
+        <div style="display:flex;gap:6px;" id="focusRow"></div>
+      </div>
     </div>
 
     <div class="status-strip">
@@ -371,6 +376,36 @@
     var allLists = JSON.parse(localStorage.getItem("ls_word_lists") || "null") || STARTER_LISTS.slice();
     var selectedListIds = JSON.parse(localStorage.getItem("ls_selected_wordlists_" + activeKid) || "null") || ["starter_grade1"];
 
+    // Focus size: only practice the first N not-yet-mastered words (in list order). 0 = all words.
+    var FOCUS_OPTIONS = [10, 20, 30, 0];
+    var focusSize = parseInt(localStorage.getItem("ls_focus_size_" + activeKid), 10);
+    if (isNaN(focusSize)) focusSize = 10;
+
+    function setFocusSize(n) {
+      focusSize = n;
+      localStorage.setItem("ls_focus_size_" + activeKid, String(n));
+      renderFocusPills();
+      pickNextWord();
+    }
+
+    function renderFocusPills() {
+      var row = document.getElementById("focusRow");
+      row.innerHTML = "";
+      FOCUS_OPTIONS.forEach(function(n) {
+        var b = document.createElement("button");
+        b.className = "pill" + (n === focusSize ? " active" : "");
+        b.textContent = n === 0 ? "All" : String(n);
+        b.onclick = function() { setFocusSize(n); };
+        row.appendChild(b);
+      });
+    }
+
+    // Words currently in the practice window: the first N words not yet at 3 stars.
+    function getFocusWords(words) {
+      var unmastered = words.filter(function(w) { return (progressData.mastery[w.toLowerCase()] || 0) < 3; });
+      return focusSize > 0 ? unmastered.slice(0, focusSize) : unmastered;
+    }
+
     var currentWord = "";
     var wordStartTime = Date.now();
     var streakCount = 0;
@@ -509,7 +544,6 @@
 
     function pickNextWord() {
       var words = getCombinedWords();
-      document.getElementById("listCountDisplay").textContent = words.length + " Words";
 
       var unmastered = [];
       var mastered = [];
@@ -522,8 +556,12 @@
 
       document.getElementById("masteryCountDisplay").textContent = mastered.length + " / " + words.length;
 
-      var pool = unmastered;
-      if (unmastered.length === 0 || (mastered.length > 0 && Math.random() < 0.12)) {
+      var focusWords = focusSize > 0 ? unmastered.slice(0, focusSize) : unmastered;
+      document.getElementById("listCountDisplay").textContent =
+        (focusSize > 0 && words.length > focusSize) ? (focusWords.length + " of " + words.length) : (words.length + " Words");
+
+      var pool = focusWords;
+      if (focusWords.length === 0 || (mastered.length > 0 && Math.random() < 0.12)) {
         pool = mastered.length > 0 ? mastered : words;
       }
       var next = pool[Math.floor(Math.random() * pool.length)];
@@ -692,9 +730,12 @@
       document.getElementById("masteryModalTitle").textContent = kidName + ": Active Pool (" + words.length + " words)";
       document.getElementById("masteryModal").classList.add("open");
       var grid = document.getElementById("masteryGrid");
+      var inFocus = {};
+      getFocusWords(words).forEach(function(w) { inFocus[w.toLowerCase()] = true; });
       grid.innerHTML = words.map(function(w) {
         var s = progressData.mastery[w.toLowerCase()] || 0;
         var cls = s >= 3 ? "word-cell m3" : (s > 0 ? "word-cell m12" : "word-cell");
+        if (focusSize > 0 && inFocus[w.toLowerCase()]) cls += " infocus";
         var starsTxt = "";
         for (var i = 0; i < 3; i++) starsTxt += (i < s ? "*" : "-");
         return '<div class="' + cls + '"><div>' + escapeHtml(w) + '</div><div style="color:#d97706;font-size:0.8rem;">' + starsTxt + '</div></div>';
@@ -732,6 +773,7 @@
       document.getElementById(id).classList.remove("open");
     }
 
+    renderFocusPills();
     renderListChips();
     syncListsFromCloud();
   </script>

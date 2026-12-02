@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Reading Log</title>
+  <style>
+    :root {
+      --bg: #f0f9ff; --card: #ffffff; --text: #1e293b; --muted: #64748b;
+      --primary: #0284c7; --primary-dark: #075985; --green: #10b981; --amber: #f59e0b; --red: #ef4444;
+      --border: #e2e8f0; --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg); color: var(--text); padding: 12px; padding-bottom: 48px;
+    }
+    .container { max-width: 680px; margin: 0 auto; }
+    .top-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .home-link {
+      display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text); font-weight: 800;
+      background: var(--card); padding: 8px 14px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); font-size: 0.9rem;
+    }
+    .card { background: var(--card); border-radius: 22px; padding: 18px; box-shadow: var(--shadow); margin-bottom: 14px; }
+    .label { font-size: 0.74rem; font-weight: 800; color: var(--muted); text-transform: uppercase; margin: 14px 0 6px; }
+    .label:first-child { margin-top: 0; }
+
+    .timer-box { text-align: center; }
+    .timer-display { font-size: 3.4rem; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; margin: 2px 0 10px; }
+    .timer-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .btn { padding: 12px 18px; border-radius: 14px; border: none; font-size: 0.95rem; font-weight: 800; cursor: pointer; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-danger { background: #fee2e2; color: #b91c1c; }
+    .btn:disabled { opacity: 0.45; }
+    .manual-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+    .manual-row input { width: 70px; }
+
+    input[type="text"], input[type="number"], input[type="date"], textarea {
+      width: 100%; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--border);
+      font-size: 1rem; font-weight: 700; font-family: inherit; background: #fff; color: var(--text);
+    }
+    input[type="number"] { text-align: center; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 10px 16px; border-radius: 999px; border: 2px solid var(--border); background: #fff;
+      font-weight: 800; font-size: 0.95rem; color: var(--muted); cursor: pointer;
+    }
+    .chip.on { background: #e0f2fe; border-color: var(--primary); color: var(--primary-dark); }
+    .chip.add { border-style: dashed; }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .seg .chip { border-radius: 14px; text-align: center; }
+
+    .entry { border: 1.5px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+    .entry-title { font-weight: 900; font-size: 1.02rem; }
+    .entry-meta { font-size: 0.82rem; color: var(--muted); font-weight: 700; margin-top: 3px; line-height: 1.45; }
+    .entry-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .mini { padding: 6px 12px; border-radius: 10px; border: none; background: #f1f5f9; font-weight: 800; font-size: 0.78rem; cursor: pointer; color: var(--text); }
+    .mini.del { color: #b91c1c; }
+    .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .total-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 14px; padding: 10px; text-align: center; }
+    .total-box .n { font-size: 1.3rem; font-weight: 900; color: var(--primary); }
+    .total-box .l { font-size: 0.7rem; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 12px; font-weight: 800; font-size: 0.9rem; display: none; z-index: 90; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .section-head h2 { margin: 0; font-size: 1.05rem; font-weight: 900; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-nav">
+      <a class="home-link" href="index.html">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        Home Hub
+      </a>
+      <div style="font-weight:900;font-size:1.05rem;">Reading Log</div>
+    </div>
+
+    <div class="card">
+      <div class="label">Book Title</div>
+      <input type="text" id="titleInput" list="titleList" placeholder="e.g., Hop on Pop" autocomplete="off" />
+      <datalist id="titleList"></datalist>
+
+      <div class="label">Who read it?</div>
+      <div class="seg" id="readerSeg"></div>
+
+      <div class="label">Which kids? (tap all that apply)</div>
+      <div class="chips" id="kidChips"></div>
+
+      <div class="label">Reading time</div>
+      <div class="timer-box">
+        <div class="timer-display" id="timerDisplay">0:00</div>
+        <div class="timer-btns">
+          <button class="btn btn-primary" id="startBtn" onclick="startTimer()">Start</button>
+          <button class="btn btn-secondary" id="pauseBtn" onclick="pauseTimer()" style="display:none;">Pause</button>
+          <button class="btn btn-secondary" id="resetBtn" onclick="resetTimer()">Reset</button>
+        </div>
+        <div class="manual-row">
+          or type minutes:
+          <input type="number" id="manualMins" min="0" max="600" inputmode="numeric" placeholder="0" oninput="manualChanged()" />
+        </div>
+      </div>
+
+      <div class="label">Date</div>
+      <input type="date" id="dateInput" />
+
+      <div class="label">Notes (optional)</div>
+      <input type="text" id="notesInput" placeholder="e.g., chapter 3, she sounded out new words" />
+
+      <button class="btn btn-green" style="width:100%;margin-top:16px;font-size:1.05rem;" onclick="saveEntry()" id="saveBtn">Save to Log</button>
+      <button class="btn btn-secondary" style="width:100%;margin-top:8px;display:none;" onclick="cancelEdit()" id="cancelEditBtn">Cancel Edit</button>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <h2>Log</h2>
+        <div style="display:flex;gap:6px;">
+          <button class="mini" onclick="copyLog(7)">Copy 7 days</button>
+          <button class="mini" onclick="copyLog(0)">Copy all</button>
+        </div>
+      </div>
+      <div class="totals">
+        <div class="total-box"><div class="n" id="totalWeekMins">0</div><div class="l">Min this week</div></div>
+        <div class="total-box"><div class="n" id="totalWeekBooks">0</div><div class="l">Entries this week</div></div>
+        <div class="total-box"><div class="n" id="totalAllMins">0</div><div class="l">Min all time</div></div>
+      </div>
+      <div id="entryList"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    var LOG_KEY = "ls_reading_log";
+    var DRAFT_KEY = "ls_reading_draft";
+    var ADULT = "Adult";
+    var CHILD = "Child";
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, function(m) {
+        return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m];
+      });
+    }
+    function todayKey() {
+      var d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+    function loadJSON(key, fallback) {
+      try { var v = JSON.parse(localStorage.getItem(key) || "null"); return v === null ? fallback : v; } catch (e) { return fallback; }
+    }
+
+    var kids = loadJSON("ls_kids", []) || [];
+    var entries = loadJSON(LOG_KEY, []) || [];
+    var draft = loadJSON(DRAFT_KEY, null) || {};
+
+    var readerType = draft.readerType || ADULT;
+    var selectedKids = (draft.selectedKids || []).filter(function(k) { return kids.indexOf(k) !== -1; });
+    var editingId = null;
+
+    // ---- Timer: based on timestamps so it keeps correct time if the phone screen locks ----
+    var timer = {
+      running: !!draft.timerRunning,
+      startedAt: draft.timerStartedAt || 0,   // epoch ms when current run began
+      accumMs: draft.timerAccumMs || 0         // time from earlier runs (before a pause)
+    };
+    var tick = null;
+
+    function saveDraft() {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        readerType: readerType,
+        selectedKids: selectedKids,
+        timerRunning: timer.running,
+        timerStartedAt: timer.startedAt,
+        timerAccumMs: timer.accumMs,
+        title: document.getElementById("titleInput").value,
+        notes: document.getElementById("notesInput").value
+      }));
+    }
+    function elapsedMs() { return timer.accumMs + (timer.running ? Date.now() - timer.startedAt : 0); }
+    function fmt(ms) {
+      var total = Math.floor(ms / 1000);
+      var h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+      return (h > 0 ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0");
+    }
+    function renderTimer() {
+      document.getElementById("timerDisplay").textContent = fmt(elapsedMs());
+      var hasTime = elapsedMs() > 0;
+      document.getElementById("startBtn").style.display = timer.running ? "none" : "inline-block";
+      document.getElementById("startBtn").textContent = hasTime ? "Resume" : "Start";
+      document.getElementById("pauseBtn").style.display = timer.running ? "inline-block" : "none";
+      document.getElementById("resetBtn").style.display = hasTime || timer.running ? "inline-block" : "none";
+    }
+    function startTimer() {
+      if (timer.running) return;
+      timer.running = true;
+      timer.startedAt = Date.now();
+      document.getElementById("manualMins").value = "";
+      saveDraft();
+      renderTimer();
+      startTick();
+    }
+    function pauseTimer() {
+      if (!timer.running) return;
+      timer.accumMs += Date.now() - timer.startedAt;
+      timer.running = false;
+      saveDraft();
+      renderTimer();
+    }
+    function resetTimer() {
+      timer.running = false; timer.accumMs = 0; timer.startedAt = 0;
+      saveDraft();
+      renderTimer();
+    }
+    function startTick() {
+      if (tick) clearInterval(tick);
+      tick = setInterval(function() {
+        if (timer.running) document.getElementById("timerDisplay").textContent = fmt(elapsedMs());
+      }, 500);
+    }
+    function manualChanged() {
+      // Typing minutes replaces the timer
+      if (document.getElementById("manualMins").value !== "") {
+        timer.running = false; timer.accumMs = 0; timer.startedAt = 0;
+        saveDraft();
+        renderTimer();
+      }
+    }
+    document.addEventListener("visibilitychange", function() { if (!document.hidden) renderTimer(); });
+
+    // ---- Who / kids ----
+    function renderReaderSeg() {
+      var box = document.getElementById("readerSeg");
+      box.innerHTML = "";
+      [[ADULT, "An adult read it"], [CHILD, "A kid read it"]].forEach(function(o) {
+        var b = document.createElement("button");
+        b.className = "chip" + (readerType === o[0] ? " on" : "");
+        b.textContent = o[1];
+        b.onclick = function() { readerType = o[0]; saveDraft(); renderReaderSeg(); };
+        box.appendChild(b);
+      });
+    }
+    function renderKidChips() {
+      var box = document.getElementById("kidChips");
+      box.innerHTML = "";
+      kids.forEach(function(k) {
+        var b = document.createElement("button");
+        b.className = "chip" + (selectedKids.indexOf(k) !== -1 ? " on" : "");
+        b.textContent = k;
+        b.onclick = function() {
+          var i = selectedKids.indexOf(k);
+          if (i === -1) selectedKids.push(k); else selectedKids.splice(i, 1);
+          saveDraft(); renderKidChips();
+        };
+        box.appendChild(b);
+      });
+      var add = document.createElement("button");
+      add.className = "chip add";
+      add.textContent = "+ Add Kid";
+      add.onclick = function() {
+        var name = prompt("Enter child's name:");
+        if (!name || !name.trim()) return;
+        var clean = name.trim();
+        var existing = kids.filter(function(k) { return k.toLowerCase() === clean.toLowerCase(); })[0];
+        if (!existing) {
+          kids.push(clean);
+          localStorage.setItem("ls_kids", JSON.stringify(kids));
+          existing = clean;
+        }
+        if (selectedKids.indexOf(existing) === -1) selectedKids.push(existing);
+        saveDraft(); renderKidChips();
+      };
+      box.appendChild(add);
+    }
+
+    // ---- Saving ----
+    function minutesToSave() {
+      var manual = document.getElementById("manualMins").value;
+      if (manual !== "") return Math.max(0, parseInt(manual, 10) || 0);
+      var ms = elapsedMs();
+      return ms > 0 ? Math.max(1, Math.round(ms / 60000)) : 0;
+    }
+
+    function saveEntry() {
+      var title = document.getElementById("titleInput").value.trim();
+      if (!title) { toast("Add the book title first"); return; }
+      if (!selectedKids.length) { toast("Pick at least one kid"); return; }
+      if (timer.running) pauseTimer();
+      var entry = {
+        id: editingId || ("r_" + Date.now()),
+        title: title,
+        readerType: readerType,
+        kids: selectedKids.slice(),
+        minutes: minutesToSave(),
+        date: document.getElementById("dateInput").value || todayKey(),
+        notes: document.getElementById("notesInput").value.trim(),
+        savedAt: new Date().toISOString()
+      };
+      if (editingId) {
+        entries = entries.map(function(e) { return e.id === editingId ? entry : e; });
+      } else {
+        entries.unshift(entry);
+      }
+      localStorage.setItem(LOG_KEY, JSON.stringify(entries));
+      toast(editingId ? "Entry updated" : "Saved to log");
+      clearForm();
+      renderLog();
+      renderTitleList();
+    }
+
+    function clearForm() {
+      editingId = null;
+      document.getElementById("titleInput").value = "";
+      document.getElementById("notesInput").value = "";
+      document.getElementById("manualMins").value = "";
+      document.getElementById("dateInput").value = todayKey();
+      document.getElementById("saveBtn").textContent = "Save to Log";
+      document.getElementById("cancelEditBtn").style.display = "none";
+      timer.running = false; timer.accumMs = 0; timer.startedAt = 0;
+      // Keep reader type and kids selected; same group often reads several books in a row.
+      saveDraft();
+      renderTimer();
+    }
+
+    function editEntry(id) {
+      var e = entries.filter(function(x) { return x.id === id; })[0];
+      if (!e) return;
+      editingId = id;
+      document.getElementById("titleInput").value = e.title;
+      document.getElementById("notesInput").value = e.notes || "";
+      document.getElementById("dateInput").value = e.date;
+      document.getElementById("manualMins").value = e.minutes;
+      readerType = e.readerType;
+      selectedKids = e.kids.slice();
+      timer.running = false; timer.accumMs = 0; timer.startedAt = 0;
+      renderReaderSeg(); renderKidChips(); renderTimer();
+      document.getElementById("saveBtn").textContent = "Update Entry";
+      document.getElementById("cancelEditBtn").style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function cancelEdit() { clearForm(); }
+
+    function deleteEntry(id) {
+      var e = entries.filter(function(x) { return x.id === id; })[0];
+      if (!e || !confirm('Delete "' + e.title + '" from the log?')) return;
+      entries = entries.filter(function(x) { return x.id !== id; });
+      localStorage.setItem(LOG_KEY, JSON.stringify(entries));
+      if (editingId === id) clearForm();
+      renderLog();
+    }
+
+    // ---- Display ----
+    function entryText(e) {
+      var who = (e.readerType === ADULT ? "Adult read to " : "Read by ") + e.kids.join(", ");
+      var line = e.date + " | " + e.title + " | " + who + " | " + e.minutes + " min";
+      if (e.notes) line += " | " + e.notes;
+      return line;
+    }
+    function dateDaysAgo(n) {
+      var d = new Date(); d.setDate(d.getDate() - n);
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+    function renderLog() {
+      var weekStart = dateDaysAgo(6);
+      var weekMins = 0, weekCount = 0, allMins = 0;
+      entries.forEach(function(e) {
+        allMins += e.minutes || 0;
+        if (e.date >= weekStart) { weekMins += e.minutes || 0; weekCount += 1; }
+      });
+      document.getElementById("totalWeekMins").textContent = weekMins;
+      document.getElementById("totalWeekBooks").textContent = weekCount;
+      document.getElementById("totalAllMins").textContent = allMins;
+
+      var box = document.getElementById("entryList");
+      if (!entries.length) {
+        box.innerHTML = '<div style="text-align:center;color:var(--muted);font-weight:700;padding:14px;">Nothing logged yet.</div>';
+        return;
+      }
+      var sorted = entries.slice().sort(function(a, b) {
+        return b.date === a.date ? (b.savedAt || "").localeCompare(a.savedAt || "") : b.date.localeCompare(a.date);
+      });
+      box.innerHTML = sorted.map(function(e) {
+        var who = (e.readerType === ADULT ? "Adult read to " : "Read by ") + e.kids.map(escapeHtml).join(", ");
+        return '<div class="entry">' +
+          '<div class="entry-title">' + escapeHtml(e.title) + '</div>' +
+          '<div class="entry-meta">' + escapeHtml(e.date) + ' &bull; ' + e.minutes + ' min<br>' + who +
+            (e.notes ? '<br><em>' + escapeHtml(e.notes) + '</em>' : '') + '</div>' +
+          '<div class="entry-actions">' +
+            '<button class="mini" onclick="editEntry(\'' + e.id + '\')">Edit</button>' +
+            '<button class="mini" onclick="copyOne(\'' + e.id + '\')">Copy</button>' +
+            '<button class="mini del" onclick="deleteEntry(\'' + e.id + '\')">Delete</button>' +
+          '</div></div>';
+      }).join("");
+    }
+
+    function renderTitleList() {
+      var seen = {}, html = "";
+      entries.forEach(function(e) {
+        var k = e.title.toLowerCase();
+        if (!seen[k]) { seen[k] = true; html += '<option value="' + escapeHtml(e.title) + '">'; }
+      });
+      document.getElementById("titleList").innerHTML = html;
+    }
+
+    // ---- Copying out, for transferring to the other log ----
+    function copyText(text, okMsg) {
+      function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); toast(okMsg); } catch (e) { toast("Could not copy"); }
+        document.body.removeChild(ta);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() { toast(okMsg); }, fallback);
+      } else { fallback(); }
+    }
+    function copyOne(id) {
+      var e = entries.filter(function(x) { return x.id === id; })[0];
+      if (e) copyText(entryText(e), "Copied");
+    }
+    function copyLog(days) {
+      var start = days ? dateDaysAgo(days - 1) : "";
+      var list = entries.filter(function(e) { return !start || e.date >= start; })
+        .sort(function(a, b) { return a.date.localeCompare(b.date); });
+      if (!list.length) { toast("Nothing to copy"); return; }
+      copyText(list.map(entryText).join("\n"), "Copied " + list.length + " entries");
+    }
+
+    var toastTimer = null;
+    function toast(msg) {
+      var el = document.getElementById("toast");
+      el.textContent = msg; el.style.display = "block";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() { el.style.display = "none"; }, 1800);
+    }
+
+    // ---- Init ----
+    document.getElementById("dateInput").value = todayKey();
+    document.getElementById("titleInput").value = draft.title || "";
+    document.getElementById("notesInput").value = draft.notes || "";
+    ["titleInput", "notesInput"].forEach(function(id) {
+      document.getElementById(id).addEventListener("input", saveDraft);
+    });
+    renderReaderSeg();
+    renderKidChips();
+    renderTimer();
+    if (timer.running) startTick();
+    renderLog();
+    renderTitleList();
+  </script>
+</body>
+</html>

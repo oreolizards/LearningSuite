@@ -133,7 +133,7 @@
     .grade-sub { font-size: 0.72rem; font-weight: 700; opacity: 0.85; }
 
     .bottom-bar {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
     }
     .action-btn {
       padding: 12px 8px; border-radius: 14px; border: none;
@@ -143,6 +143,33 @@
       display: flex; align-items: center; justify-content: center; gap: 6px;
     }
     .action-btn.primary { background: var(--primary); color: #fff; }
+
+
+    .test-overlay { position: fixed; inset: 0; background: var(--bg); z-index: 70; display: none; overflow-y: auto; padding: 12px; padding-bottom: 40px; }
+    .test-overlay.open { display: block; }
+    .t-card { background: var(--card); border-radius: 26px; padding: 22px 18px; box-shadow: 0 8px 24px rgba(15,23,42,0.08); margin-bottom: 14px; text-align: center; }
+    .t-title { font-size: 1.3rem; font-weight: 900; margin: 0 0 6px; }
+    .t-sub { font-size: 0.9rem; font-weight: 700; color: var(--muted); margin: 0 0 14px; line-height: 1.4; }
+    .t-label { font-size: 0.74rem; font-weight: 800; color: var(--muted); text-transform: uppercase; margin: 12px 0 6px; }
+    .t-row { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+    .t-big { font-size: clamp(3.4rem, 18vw, 6rem); font-weight: 800; line-height: 1.15; margin: 10px 0; min-height: 110px; display: flex; align-items: center; justify-content: center; word-break: break-word; }
+    .t-btn { padding: 16px 10px; border-radius: 18px; border: none; font-weight: 900; font-size: 1.05rem; cursor: pointer; }
+    .t-btn:active { transform: scale(0.97); }
+    .t-btn.start { background: var(--primary); color: #fff; width: 100%; margin-top: 16px; }
+    .t-btn.start:disabled { opacity: 0.4; }
+    .t-btn.right { background: #d1fae5; color: #065f46; border: 2px solid #10b981; }
+    .t-btn.wrong { background: #fee2e2; color: #991b1b; border: 2px solid #ef4444; }
+    .t-btn.plain { background: #e2e8f0; color: var(--text); }
+    .t-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 520px; margin: 0 auto; }
+    .t-score { font-size: 3.2rem; font-weight: 900; color: var(--primary); line-height: 1.1; }
+    .t-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; }
+    .t-chip { padding: 6px 12px; border-radius: 10px; font-weight: 800; font-size: 1rem; }
+    .t-chip.ok { background: #d1fae5; color: #065f46; }
+    .t-chip.no { background: #fee2e2; color: #991b1b; }
+    .t-hist { text-align: left; font-size: 0.85rem; font-weight: 700; border-bottom: 1px solid #e2e8f0; padding: 8px 2px; }
+    .t-hist small { display: block; color: var(--muted); font-weight: 600; }
+    .t-bar { height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-bottom: 4px; }
+    .t-bar > div { height: 100%; background: var(--primary); width: 0; transition: width 0.2s; }
 
     .celebration-layer {
       position: fixed; inset: 0; pointer-events: none; z-index: 100;
@@ -183,6 +210,8 @@
       margin-bottom: 10px; display: flex; justify-content: space-between;
       align-items: center; gap: 10px;
     }
+    .scan-status { font-size: 0.82rem; font-weight: 700; color: var(--muted); margin: 0 0 10px; line-height: 1.4; }
+    .scan-status.err { color: #b91c1c; }
     .tag-shared {
       display: inline-block; background: #dbeafe; color: #1e40af;
       font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px;
@@ -273,10 +302,69 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
         Mastery
       </button>
+      <button class="action-btn" onclick="openTest()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Test
+      </button>
       <button class="action-btn" onclick="openReportModal()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
         Report
       </button>
+    </div>
+  </div>
+
+
+  <div class="test-overlay" id="testOverlay">
+    <div class="container">
+      <div class="top-nav">
+        <button class="home-link" style="border:none;cursor:pointer;" onclick="exitTest()">&times; Exit Test</button>
+        <div class="kid-pill" id="testProgressPill"></div>
+      </div>
+
+      <div id="testStart" class="t-card">
+        <h2 class="t-title">Sight Words Test</h2>
+        <p class="t-sub" id="testStartInfo"></p>
+
+        <div class="t-label">Order</div>
+        <div class="t-row" id="testOrderRow"></div>
+        <button class="t-btn start" id="testStartBtn" onclick="startTest()">Start Test</button>
+        <div class="t-label" style="margin-top:20px;">Past tests</div>
+        <div id="testHistory"></div>
+      </div>
+
+      <div id="testRun" style="display:none;">
+        <div class="t-card">
+          <div class="t-bar"><div id="testBar"></div></div>
+          <div class="t-sub" id="testPrompt" style="margin:6px 0 0;"></div>
+          <div class="t-big" id="testItem"></div>
+          <div class="t-sub" id="testCue" style="margin:0 0 12px;min-height:18px;"></div>
+          <div class="t-two">
+            <button class="t-btn right" onclick="answerTest(true)">Right</button>
+            <button class="t-btn wrong" onclick="answerTest(false)">Wrong</button>
+          </div>
+          <button class="t-btn plain" style="margin-top:12px;padding:10px 18px;font-size:0.85rem;" onclick="undoTest()">Undo last</button>
+        </div>
+      </div>
+
+      <div id="testResults" style="display:none;">
+        <div class="t-card">
+          <div class="t-sub" id="resultTitle" style="margin:0;"></div>
+          <div class="t-score" id="resultScore"></div>
+          <div class="t-sub" id="resultPct"></div>
+          <div class="t-label">Missed</div>
+          <div class="t-chips" id="resultMissed"></div>
+          <div class="t-label">Got right</div>
+          <div class="t-chips" id="resultRight"></div>
+          <div class="t-two" style="margin-top:14px;">
+            <button class="t-btn plain" id="retestBtn" onclick="retestMissed()">Retest missed</button>
+            <button class="t-btn plain" onclick="copyTestResults()">Copy results</button>
+          </div>
+          <div class="t-two" style="margin-top:10px;">
+            <button class="t-btn plain" onclick="showTestStart()">Test again</button>
+            <button class="t-btn start" style="margin-top:0;" onclick="exitTest()">Done</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -290,6 +378,17 @@
       <div style="background:#f8fafc;padding:14px;border-radius:16px;border:1.5px solid #e2e8f0;margin-bottom:16px;">
         <div style="font-weight:800;font-size:0.9rem;margin-bottom:8px;">Add New Word List</div>
         <input type="text" id="newListTitle" placeholder="List Name (e.g., Week 4 Words)" />
+        <label class="action-btn" style="cursor:pointer;margin-bottom:8px;width:100%;border:2px dashed #f9a8d4;box-shadow:none;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          Scan Words from a Photo
+          <input type="file" id="scanFile" accept="image/*" style="display:none;" onchange="scanPhoto(this)" />
+        </label>
+        <div class="scan-status" id="scanStatus" style="display:none;"></div>
+        <div id="scanOrderRow" style="display:none;margin-bottom:10px;">
+          <span style="font-size:0.75rem;font-weight:800;color:var(--muted);text-transform:uppercase;margin-right:6px;">Order:</span>
+          <button class="pill" id="orderColsBtn" onclick="setScanOrder('cols')">Down columns</button>
+          <button class="pill" id="orderRowsBtn" onclick="setScanOrder('rows')">Across rows</button>
+        </div>
         <textarea id="newListWords" rows="3" placeholder="Enter words separated by commas or new lines (e.g., because, friend, people, could)"></textarea>
         <label style="display:flex;align-items:center;gap:8px;font-size:0.86rem;font-weight:700;margin-bottom:10px;cursor:pointer;">
           <input type="checkbox" id="shareListCheck" />
@@ -298,7 +397,10 @@
         <button class="action-btn primary" style="width:100%;padding:12px;" onclick="createNewList()">Save Word List</button>
       </div>
 
-      <div style="font-weight:800;font-size:0.88rem;color:var(--muted);margin-bottom:8px;text-transform:uppercase;">Available Lists (Check multiple to mix)</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <div style="font-weight:800;font-size:0.88rem;color:var(--muted);text-transform:uppercase;">Available Lists (Check multiple to mix)</div>
+        <button class="pill" style="color:#b91c1c;" onclick="deleteAllLists()">Delete All</button>
+      </div>
       <div id="savedListsContainer"></div>
     </div>
   </div>
@@ -392,7 +494,14 @@
       }
     ];
 
-    var allLists = JSON.parse(localStorage.getItem("ls_word_lists") || "null") || STARTER_LISTS.slice();
+    // Lists the user deleted on this device. Remembered so starter lists and shared lists
+    // from the cloud do not come back the next time the page syncs.
+    var hiddenListIds = [];
+    try { hiddenListIds = JSON.parse(localStorage.getItem("ls_hidden_wordlists") || "[]") || []; } catch (e) { hiddenListIds = []; }
+    function notHidden(l) { return l && hiddenListIds.indexOf(l.id) === -1; }
+    function saveHidden() { localStorage.setItem("ls_hidden_wordlists", JSON.stringify(hiddenListIds)); }
+
+    var allLists = (JSON.parse(localStorage.getItem("ls_word_lists") || "null") || STARTER_LISTS.slice()).filter(notHidden);
     var selectedListIds = JSON.parse(localStorage.getItem("ls_selected_wordlists_" + activeKid) || "null") || ["starter_grade1"];
 
     // Focus size: only practice the first N not-yet-mastered words (in list order). 0 = all words.
@@ -486,7 +595,7 @@
             map[r.id] = r;
           }
         });
-        allLists = Object.values(map);
+        allLists = Object.values(map).filter(notHidden);
         localStorage.setItem("ls_word_lists", JSON.stringify(allLists));
         renderListChips();
       })
@@ -551,11 +660,18 @@
           });
         }
       });
-      return combined.length ? combined : ["the"];
+      return combined;
     }
 
     function pickNextWord() {
       var words = getCombinedWords();
+      if (!words.length) {
+        currentWord = "";
+        document.getElementById("masteryCountDisplay").textContent = "0 / 0";
+        document.getElementById("listCountDisplay").textContent = "0 Words";
+        renderWord();
+        return;
+      }
 
       var unmastered = [];
       var mastered = [];
@@ -586,7 +702,15 @@
     }
 
     function renderWord() {
-      document.getElementById("currentWordDisplay").textContent = currentWord;
+      var bigEl = document.getElementById("currentWordDisplay");
+      if (!currentWord) {
+        bigEl.textContent = "Add a word list";
+        bigEl.style.fontSize = "1.6rem";
+        document.getElementById("wordStars").innerHTML = "";
+        return;
+      }
+      bigEl.style.fontSize = "";
+      bigEl.textContent = currentWord;
       var s = progressData.mastery[currentWord.toLowerCase()] || 0;
       var row = document.getElementById("wordStars");
       row.innerHTML = "";
@@ -596,6 +720,7 @@
     }
 
     function gradeWord(result) {
+      if (!currentWord) return;
       var key = currentWord.toLowerCase();
       var elapsed = Math.min(30000, Date.now() - wordStartTime);
       var day = todayKey();
@@ -646,8 +771,12 @@
 
     function renderSavedLists() {
       var box = document.getElementById("savedListsContainer");
+      if (!allLists.length) {
+        box.innerHTML = '<div style="text-align:center;color:var(--muted);font-weight:700;padding:14px;">No lists yet. Add one above.</div>';
+        return;
+      }
       box.innerHTML = allLists.map(function(l) {
-        var canDelete = l.id.indexOf("starter_") !== 0;
+        var canDelete = true;
         var isSel = selectedListIds.indexOf(l.id) !== -1;
         return '<div class="list-item">' +
           '<label style="display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;">' +
@@ -716,18 +845,217 @@
       renderSavedLists();
     }
 
-    function deleteList(id) {
-      if (!confirm("Delete this word list?")) return;
-      allLists = allLists.filter(function(l) { return l.id !== id; });
+    function removeList(l) {
+      allLists = allLists.filter(function(x) { return x.id !== l.id; });
+      if (hiddenListIds.indexOf(l.id) === -1) hiddenListIds.push(l.id);
+      saveHidden();
       localStorage.setItem("ls_word_lists", JSON.stringify(allLists));
-      if (familyCode) {
-        fetch(SUPABASE_URL + "/rest/v1/suite_lists?id=eq." + encodeURIComponent(id), {
+      // Only remove from the cloud if it belongs to this family. Other families' shared
+      // lists are just hidden on this device.
+      if (familyCode && l.family_code === familyCode && l.id.indexOf("starter_") !== 0) {
+        fetch(SUPABASE_URL + "/rest/v1/suite_lists?id=eq." + encodeURIComponent(l.id), {
           method: "DELETE",
           headers: sbHeaders()
         }).catch(function() {});
       }
+    }
+
+    function deleteList(id) {
+      var l = allLists.filter(function(x) { return x.id === id; })[0];
+      if (!l) return;
+      if (!confirm('Delete the list "' + l.title + '"?')) return;
+      removeList(l);
       renderListChips();
       renderSavedLists();
+    }
+
+    function deleteAllLists() {
+      if (!allLists.length) return;
+      if (!confirm("Delete ALL " + allLists.length + " word lists? Star progress is kept, but the lists will be gone.")) return;
+      allLists.slice().forEach(removeList);
+      selectedListIds = [];
+      saveSelectedLists();
+      renderListChips();
+      renderSavedLists();
+    }
+
+
+    // ---------- Scan words from a photo (runs in the browser; the photo is not uploaded) ----------
+    var TESS_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+    var tessLoading = null;
+    var scanWordsRaw = [];
+    var scanOrder = "cols";
+
+    function loadTesseract() {
+      if (window.Tesseract) return Promise.resolve();
+      if (tessLoading) return tessLoading;
+      tessLoading = new Promise(function(resolve, reject) {
+        var el = document.createElement("script");
+        el.src = TESS_URL;
+        el.onload = resolve;
+        el.onerror = function() {
+          tessLoading = null;
+          reject(new Error("Could not load the photo reader. It needs an internet connection."));
+        };
+        document.head.appendChild(el);
+      });
+      return tessLoading;
+    }
+
+    function setScanStatus(msg, isErr) {
+      var el = document.getElementById("scanStatus");
+      el.style.display = msg ? "block" : "none";
+      el.className = "scan-status" + (isErr ? " err" : "");
+      el.textContent = msg || "";
+    }
+
+    // Shrink big phone photos so reading them is fast.
+    function photoToCanvas(file) {
+      return new Promise(function(resolve, reject) {
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function() {
+          var scale = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+          var c = document.createElement("canvas");
+          c.width = Math.round(img.naturalWidth * scale);
+          c.height = Math.round(img.naturalHeight * scale);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          resolve(c);
+        };
+        img.onerror = function() { URL.revokeObjectURL(url); reject(new Error("Could not open that photo.")); };
+        img.src = url;
+      });
+    }
+
+    function scanPhoto(input) {
+      var file = input.files && input.files[0];
+      input.value = "";
+      if (!file) return;
+      document.getElementById("scanOrderRow").style.display = "none";
+      setScanStatus("Loading the photo reader...");
+      var worker = null;
+      loadTesseract().then(function() {
+        setScanStatus("Preparing photo...");
+        return photoToCanvas(file);
+      }).then(function(canvas) {
+        setScanStatus("Reading words... 0%");
+        return Tesseract.createWorker("eng", 1, {
+          logger: function(m) {
+            if (m && m.status === "recognizing text") {
+              setScanStatus("Reading words... " + Math.round((m.progress || 0) * 100) + "%");
+            }
+          }
+        }).then(function(w) {
+          worker = w;
+          // Sparse text mode works best for scattered words and columns.
+          return worker.setParameters({ tessedit_pageseg_mode: "11" });
+        }).then(function() {
+          return worker.recognize(canvas);
+        });
+      }).then(function(result) {
+        var data = result && result.data;
+        scanWordsRaw = extractScanWords(data);
+        if (!scanWordsRaw.length) {
+          setScanStatus("I could not find any words in that photo. Try again with good light, holding the camera straight above the page.", true);
+          return;
+        }
+        // Auto: use columns if the page really has 2 or more, otherwise top-to-bottom.
+        scanOrder = layoutColumns(scanWordsRaw).count >= 2 ? "cols" : "rows";
+        applyScanOrder();
+        if (!document.getElementById("newListTitle").value.trim()) {
+          document.getElementById("newListTitle").value = "Scanned Words";
+        }
+        document.getElementById("scanOrderRow").style.display = "block";
+      }).catch(function(err) {
+        setScanStatus((err && err.message) ? err.message : "Something went wrong reading that photo.", true);
+      }).then(function() {
+        if (worker) { try { worker.terminate(); } catch (e) {} }
+      });
+    }
+
+    function extractScanWords(data) {
+      var out = [];
+      ((data && data.words) || []).forEach(function(w) {
+        var t = String(w.text || "").replace(/[^A-Za-z'\u2019]/g, "");
+        if (!t || !w.bbox) return;
+        if (t.length === 1 && !/^[aAI]$/.test(t)) return;   // "a" and "I" are real sight words
+        if ((w.confidence || 0) < 35) return;
+        out.push({
+          text: t === "I" ? "I" : t.toLowerCase(),
+          x0: w.bbox.x0, x1: w.bbox.x1, y0: w.bbox.y0, y1: w.bbox.y1,
+          cy: (w.bbox.y0 + w.bbox.y1) / 2
+        });
+      });
+      return out;
+    }
+
+    function medianHeight(ws) {
+      var hs = ws.map(function(w) { return w.y1 - w.y0; }).sort(function(a, b) { return a - b; });
+      return hs.length ? Math.max(8, hs[Math.floor(hs.length / 2)]) : 20;
+    }
+
+    // Left column first, top to bottom, then the next column.
+    function layoutColumns(ws) {
+      var gap = medianHeight(ws) * 0.8;
+      var sorted = ws.slice().sort(function(a, b) { return a.x0 - b.x0; });
+      var cols = [];
+      sorted.forEach(function(w) {
+        var c = cols[cols.length - 1];
+        if (c && w.x0 <= c.x1 + gap) {
+          c.items.push(w);
+          c.x1 = Math.max(c.x1, w.x1);
+        } else {
+          cols.push({ x1: w.x1, items: [w] });
+        }
+      });
+      var list = [];
+      cols.forEach(function(c) {
+        c.items.sort(function(a, b) { return a.y0 - b.y0; });
+        list = list.concat(c.items);
+      });
+      return { count: cols.length, list: list };
+    }
+
+    // Top row first, left to right, then the next row.
+    function layoutRows(ws) {
+      var tol = medianHeight(ws) * 0.6;
+      var sorted = ws.slice().sort(function(a, b) { return a.cy - b.cy; });
+      var lines = [];
+      sorted.forEach(function(w) {
+        var ln = lines[lines.length - 1];
+        if (ln && Math.abs(w.cy - ln.cy) <= tol) {
+          ln.items.push(w);
+          ln.cy = (ln.cy * (ln.items.length - 1) + w.cy) / ln.items.length;
+        } else {
+          lines.push({ cy: w.cy, items: [w] });
+        }
+      });
+      var list = [];
+      lines.forEach(function(ln) {
+        ln.items.sort(function(a, b) { return a.x0 - b.x0; });
+        list = list.concat(ln.items);
+      });
+      return list;
+    }
+
+    function setScanOrder(mode) {
+      scanOrder = mode;
+      applyScanOrder();
+    }
+
+    function applyScanOrder() {
+      var ordered = scanOrder === "cols" ? layoutColumns(scanWordsRaw).list : layoutRows(scanWordsRaw);
+      var seen = {};
+      var words = [];
+      ordered.forEach(function(w) {
+        var k = w.text.toLowerCase();
+        if (!seen[k]) { seen[k] = true; words.push(w.text); }
+      });
+      document.getElementById("newListWords").value = words.join("\n");
+      document.getElementById("orderColsBtn").className = "pill" + (scanOrder === "cols" ? " active" : "");
+      document.getElementById("orderRowsBtn").className = "pill" + (scanOrder === "rows" ? " active" : "");
+      setScanStatus("Found " + words.length + " words. Check the list below, fix anything that looks wrong, then tap Save Word List. Words are saved in this order, so the first ones are practiced first.");
     }
 
     function openMasteryModal() {
@@ -772,6 +1100,156 @@
         var mins = Math.max(1, Math.round((r.totalMs || 0) / 60000));
         return '<tr><td><strong>' + d + '</strong></td><td>' + mins + ' min</td><td style="color:#059669;font-weight:800;">' + r.right + '</td><td style="color:#d97706;font-weight:700;">' + ((r.maybe || 0) + (r.wrong || 0)) + '</td></tr>';
       }).join("");
+    }
+
+
+    // ---------- Test mode: run through everything once, then see right and wrong ----------
+    // A test only checks. It does not change stars.
+    var TEST_KEY = "ls_tests_" + activeKid + "_words";
+    var testShuffle = false;
+    var test = null;   // { items: [], answers: [], idx: 0, retest: false }
+    var lastResult = null;
+
+    function tEsc(s) {
+      return String(s).replace(/[&<>"']/g, function(m) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]; });
+    }
+    function loadTests() {
+      try { return JSON.parse(localStorage.getItem(TEST_KEY) || "[]") || []; } catch (e) { return []; }
+    }
+    function shuffleArr(a) {
+      a = a.slice();
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+    function showPanel(id) {
+      ["testStart", "testRun", "testResults"].forEach(function(p) {
+        document.getElementById(p).style.display = (p === id ? "block" : "none");
+      });
+    }
+    function openTest() {
+      document.getElementById("testOverlay").classList.add("open");
+      window.scrollTo(0, 0);
+      showTestStart();
+    }
+    function exitTest() {
+      if (test && test.idx < test.items.length && test.answers.length > 0) {
+        if (!confirm("Stop this test? Your answers so far will not be saved.")) return;
+      }
+      test = null;
+      document.getElementById("testOverlay").classList.remove("open");
+    }
+    function renderOrderRow() {
+      var row = document.getElementById("testOrderRow");
+      row.innerHTML = "";
+      [[false, "List order (easiest first)"], [true, "Shuffled"]].forEach(function(o) {
+        var b = document.createElement("button");
+        b.className = "pill" + (testShuffle === o[0] ? " active" : "");
+        b.textContent = o[1];
+        b.onclick = function() { testShuffle = o[0]; renderOrderRow(); };
+        row.appendChild(b);
+      });
+    }
+    function showTestStart() {
+      test = null;
+      showPanel("testStart");
+      document.getElementById("testProgressPill").textContent = kidName;
+      renderOrderRow();
+      renderTestStartInfo();
+      var past = loadTests().slice(0, 5);
+      document.getElementById("testHistory").innerHTML = past.length ? past.map(function(r) {
+        return '<div class="t-hist">' + tEsc(r.date) + ' &bull; ' + tEsc(r.label) + ' &bull; <strong>' + r.correct + ' / ' + r.total + '</strong>' +
+          (r.missed && r.missed.length ? '<small>Missed: ' + r.missed.map(tEsc).join(", ") + '</small>' : '') + '</div>';
+      }).join("") : '<div class="t-sub">No tests yet.</div>';
+    }
+    function startTest(onlyItems) {
+      var items = onlyItems || getTestItems();
+      if (!items.length) return;
+      test = { items: testShuffle || onlyItems ? shuffleArr(items) : items.slice(), answers: [], idx: 0, retest: !!onlyItems };
+      showPanel("testRun");
+      renderTestItem();
+    }
+    function renderTestItem() {
+      var n = test.items.length;
+      document.getElementById("testProgressPill").textContent = (test.idx + 1) + " / " + n;
+      document.getElementById("testBar").style.width = Math.round(test.idx / n * 100) + "%";
+      paintTestItem(test.items[test.idx]);
+    }
+    function answerTest(ok) {
+      if (!test || test.idx >= test.items.length) return;
+      test.answers.push(ok);
+      test.idx += 1;
+      if (test.idx >= test.items.length) finishTest(); else renderTestItem();
+    }
+    function undoTest() {
+      if (!test || !test.answers.length) return;
+      if (test.idx >= test.items.length) return;
+      test.answers.pop();
+      test.idx -= 1;
+      renderTestItem();
+    }
+    function finishTest() {
+      var right = [], missed = [];
+      test.items.forEach(function(it, i) { (test.answers[i] ? right : missed).push(it); });
+      var label = testLabel() + (test.retest ? " (retest)" : "");
+      lastResult = { date: todayKey(), label: label, total: test.items.length, correct: right.length,
+                     missedItems: missed, missed: missed.map(fmtTestItem), right: right.map(fmtTestItem) };
+      if (!test.retest) {
+        var hist = loadTests();
+        hist.unshift({ date: lastResult.date, label: label, total: lastResult.total, correct: lastResult.correct, missed: lastResult.missed });
+        localStorage.setItem(TEST_KEY, JSON.stringify(hist.slice(0, 30)));
+      }
+      test = null;
+      showPanel("testResults");
+      document.getElementById("testProgressPill").textContent = "Finished";
+      document.getElementById("resultTitle").textContent = label;
+      document.getElementById("resultScore").textContent = lastResult.correct + " / " + lastResult.total;
+      document.getElementById("resultPct").textContent = Math.round(lastResult.correct / lastResult.total * 100) + "%";
+      document.getElementById("resultMissed").innerHTML = lastResult.missed.length
+        ? lastResult.missed.map(function(x) { return '<span class="t-chip no">' + tEsc(x) + '</span>'; }).join("")
+        : '<span class="t-sub" style="margin:0;">None, perfect!</span>';
+      document.getElementById("resultRight").innerHTML = lastResult.right.length
+        ? lastResult.right.map(function(x) { return '<span class="t-chip ok">' + tEsc(x) + '</span>'; }).join("")
+        : '<span class="t-sub" style="margin:0;">None this time.</span>';
+      document.getElementById("retestBtn").style.display = lastResult.missed.length ? "block" : "none";
+    }
+    function retestMissed() {
+      if (lastResult && lastResult.missedItems.length) startTest(lastResult.missedItems);
+    }
+    function copyTestResults() {
+      if (!lastResult) return;
+      var text = kidName + " - " + lastResult.label + " - " + lastResult.date + ": " + lastResult.correct + "/" + lastResult.total +
+        (lastResult.missed.length ? "\nMissed: " + lastResult.missed.join(", ") : "\nNo misses");
+      function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(fallback); else fallback();
+      alert("Copied!");
+    }
+
+    function getTestItems() { return getCombinedWords(); }
+    function fmtTestItem(w) { return w; }
+    function testLabel() {
+      var names = allLists.filter(function(l) { return selectedListIds.indexOf(l.id) !== -1; }).map(function(l) { return l.title; });
+      return names.length ? names.join(" + ") : "Sight words";
+    }
+    function renderTestStartInfo() {
+      var words = getTestItems();
+      document.getElementById("testStartInfo").textContent = words.length
+        ? words.length + " words from: " + testLabel() + ". Show each word, then tap Right or Wrong."
+        : "Pick or add a word list first.";
+      document.getElementById("testStartBtn").disabled = !words.length;
+    }
+    function paintTestItem(w) {
+      document.getElementById("testPrompt").textContent = "Read this word";
+      document.getElementById("testItem").textContent = w;
+      document.getElementById("testCue").textContent = "";
     }
 
     function closeModal(id) {

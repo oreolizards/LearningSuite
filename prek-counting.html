@@ -140,6 +140,9 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.2);
     }
     .count-item.tapped .count-badge { display: flex; }
+    .no-badges .count-item.tapped .count-badge { display: none; }
+    .stage-compact { gap: 10px; padding: 12px; }
+    .stage-compact .count-item { width: 54px; height: 54px; border-radius: 15px; }
 
     .feedback-msg {
       min-height: 28px;
@@ -264,7 +267,9 @@
       <div class="pill-group">
         <button class="pill active" id="range5Btn" onclick="setMaxRange(5)">1 to 5</button>
         <button class="pill" id="range10Btn" onclick="setMaxRange(10)">1 to 10</button>
+        <button class="pill" id="range20Btn" onclick="setMaxRange(20)">1 to 20</button>
       </div>
+      <button class="pill active" id="countToggleBtn" onclick="toggleCountNumbers()" style="border:1.5px solid #e2e8f0;">Count Numbers: ON</button>
       <button class="pill active" id="dotsToggleBtn" onclick="toggleDots()" style="border:1.5px solid #e2e8f0;">Dot Hints: ON</button>
       <button class="pill active" id="celebToggleBtn" onclick="toggleCeleb()" style="border:1.5px solid #e2e8f0;">Party: ON</button>
     </div>
@@ -382,7 +387,8 @@
     var cfg = {
       maxRange: 5,
       showDots: true,
-      celebOn: true
+      celebOn: true,
+      showCount: localStorage.getItem("ls_prek_showcount") !== "0"
     };
 
     var THEMES = [
@@ -474,7 +480,7 @@
       tappedOrder = 0;
       hadMistake = false;
       questionStart = Date.now();
-      document.getElementById("tappedCounter").textContent = "0";
+      document.getElementById("tappedCounter").textContent = cfg.showCount ? "0" : "-";
 
       var unmastered = [];
       var all = [];
@@ -510,6 +516,7 @@
 
       var stage = document.getElementById("objectsStage");
       stage.innerHTML = "";
+      stage.className = "objects-stage" + (cfg.maxRange > 10 ? " stage-compact" : "");
       for (var k = 0; k < targetNum; k++) {
         var item = document.createElement("div");
         item.className = "count-item";
@@ -537,16 +544,23 @@
       items.forEach(function(el, idx) {
         el.querySelector(".count-badge").textContent = String(idx + 1);
       });
-      document.getElementById("tappedCounter").textContent = String(tappedOrder);
+      document.getElementById("tappedCounter").textContent = cfg.showCount ? String(tappedOrder) : "-";
     }
 
     function renderChoices() {
       var grid = document.getElementById("choicesGrid");
       var opts = [targetNum];
       var choiceCount = cfg.maxRange <= 5 ? 3 : 4;
-      while (opts.length < choiceCount) {
-        var cand = Math.floor(Math.random() * cfg.maxRange) + 1;
-        if (opts.indexOf(cand) === -1) opts.push(cand);
+      var guard = 0;
+      while (opts.length < choiceCount && guard++ < 200) {
+        var cand;
+        if (cfg.maxRange > 10) {
+          // Keep wrong answers close so she has to really count, not eyeball it.
+          cand = targetNum + Math.floor(Math.random() * 7) - 3;
+        } else {
+          cand = Math.floor(Math.random() * cfg.maxRange) + 1;
+        }
+        if (cand >= 1 && cand <= cfg.maxRange && opts.indexOf(cand) === -1) opts.push(cand);
       }
       opts.sort(function(a, b) { return a - b; });
 
@@ -632,9 +646,22 @@
       cfg.maxRange = r;
       document.getElementById("range5Btn").className = "pill" + (r === 5 ? " active" : "");
       document.getElementById("range10Btn").className = "pill" + (r === 10 ? " active" : "");
+      document.getElementById("range20Btn").className = "pill" + (r === 20 ? " active" : "");
       nextRound();
     }
 
+    function toggleCountNumbers() {
+      cfg.showCount = !cfg.showCount;
+      localStorage.setItem("ls_prek_showcount", cfg.showCount ? "1" : "0");
+      applyCountSetting();
+      recountBadges();
+    }
+    function applyCountSetting() {
+      var btn = document.getElementById("countToggleBtn");
+      btn.textContent = "Count Numbers: " + (cfg.showCount ? "ON" : "OFF");
+      btn.className = "pill" + (cfg.showCount ? " active" : "");
+      document.body.classList.toggle("no-badges", !cfg.showCount);
+    }
     function toggleDots() {
       cfg.showDots = !cfg.showDots;
       var btn = document.getElementById("dotsToggleBtn");
@@ -693,6 +720,7 @@
       document.getElementById(id).classList.remove("open");
     }
 
+    applyCountSetting();
     nextRound();
   </script>
 </body>

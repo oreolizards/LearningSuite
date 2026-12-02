@@ -157,7 +157,7 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 8px; }
     th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-weight: 800; font-size: 0.78rem; text-transform: uppercase; }
-    .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .stat-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
     .stat-box { background: #f8fafc; border-radius: 14px; padding: 12px; text-align: center; border: 1px solid var(--border); }
     .stat-box .num { font-size: 1.4rem; font-weight: 900; color: var(--primary); }
     .stat-box .lbl { font-size: 0.75rem; font-weight: 700; color: var(--muted); }
@@ -218,9 +218,31 @@
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           </div>
           <h2>Pre-K Counting</h2>
-          <p>Tap-to-count pictures from 1 to 10 with numbered badges and big number matching.</p>
+          <p>Tap-to-count pictures from 1 to 20, with optional numbered badges and big number matching.</p>
         </div>
-        <span class="badge" style="background:#d1fae5;color:#047857;">Pre-K &bull; Numbers 1-10</span>
+        <span class="badge" style="background:#d1fae5;color:#047857;">Pre-K &bull; Numbers 1-20</span>
+      </a>
+
+      <a class="game-card" href="alphabet.html">
+        <div>
+          <div class="game-icon" style="background: linear-gradient(135deg, #f97316, #ea580c);">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 20 12 4 20 20"/><line x1="7.5" y1="14" x2="16.5" y2="14"/></svg>
+          </div>
+          <h2>Alphabet</h2>
+          <p>Capital letters, lowercase letters, letter sounds, and writing, each tracked separately with 3-star mastery.</p>
+        </div>
+        <span class="badge" style="background:#ffedd5;color:#c2410c;">Letters &bull; Sounds &bull; Writing</span>
+      </a>
+
+      <a class="game-card" href="reading-log.html">
+        <div>
+          <div class="game-icon" style="background: linear-gradient(135deg, #0ea5e9, #0284c7);">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 15 15"/><line x1="9" y1="2" x2="15" y2="2"/></svg>
+          </div>
+          <h2>Reading Log</h2>
+          <p>Time the reading, log the book, who read it, and which kids it counts for.</p>
+        </div>
+        <span class="badge" style="background:#e0f2fe;color:#0369a1;">Timer &bull; Book Log</span>
       </a>
     </div>
 
@@ -268,6 +290,7 @@
         <div class="stat-box"><div class="num" id="statMathMastered">0</div><div class="lbl">Math 3-Star Facts</div></div>
         <div class="stat-box"><div class="num" id="statWordsMastered">0</div><div class="lbl">Words 3-Star Mastered</div></div>
         <div class="stat-box"><div class="num" id="statPrekMastered">0</div><div class="lbl">Pre-K Numbers Mastered</div></div>
+        <div class="stat-box"><div class="num" id="statAlphaMastered">0</div><div class="lbl">Alphabet 3-Star Skills</div></div>
       </div>
       <div style="font-weight:800;font-size:0.9rem;margin-bottom:6px;">Daily Practice Log (All Games Combined)</div>
       <div style="overflow-x:auto;">
@@ -293,7 +316,7 @@
     var SUPABASE_KEY = "sb_publishable_lc7zRuRoptfWFULLvYEPbw_7aX0wgEW";
 
     var GUEST = "__guest__";
-    var APPS = ["math", "words", "prek"];
+    var APPS = ["math", "words", "prek", "alpha"];
 
     // One-time cleanup of the old built-in "Player 1" default name.
     (function migrateLegacy() {
@@ -607,6 +630,7 @@
       var math = getLocalProgress(kid, "math");
       var words = getLocalProgress(kid, "words");
       var prek = getLocalProgress(kid, "prek");
+      var alpha = getLocalProgress(kid, "alpha");
 
       function countMastered(m) {
         return Object.values(m || {}).filter(function(v) { return v >= 3; }).length;
@@ -614,6 +638,7 @@
       document.getElementById("statMathMastered").textContent = countMastered(math.mastery);
       document.getElementById("statWordsMastered").textContent = countMastered(words.mastery);
       document.getElementById("statPrekMastered").textContent = countMastered(prek.mastery);
+      document.getElementById("statAlphaMastered").textContent = countMastered(alpha.mastery);
 
       var rows = [];
       function collectLogs(logsObj, gameLabel) {
@@ -636,6 +661,7 @@
       collectLogs(math.daily_logs, "Math Facts");
       collectLogs(words.daily_logs, "Sight Words");
       collectLogs(prek.daily_logs, "Pre-K Counting");
+      collectLogs(alpha.daily_logs, "Alphabet");
 
       rows.sort(function(a, b) { return b.date.localeCompare(a.date); });
       var tbody = document.getElementById("progressTableBody");

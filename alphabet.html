@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Alphabet Practice</title>
+  <style>
+    :root {
+      --bg: #fff7ed;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #ea580c;
+      --primary-dark: #9a3412;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --border: #e2e8f0;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      padding-bottom: 40px;
+      user-select: none;
+    }
+    .container { max-width: 680px; margin: 0 auto; }
+    .top-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .home-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none; color: var(--text); font-weight: 800;
+      background: var(--card); padding: 8px 14px; border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05); font-size: 0.9rem;
+    }
+    .kid-pill { background: #ffedd5; color: var(--primary-dark); font-weight: 800; padding: 8px 14px; border-radius: 12px; font-size: 0.9rem; }
+
+    .controls-bar { background: var(--card); border-radius: 18px; padding: 12px; box-shadow: var(--shadow); margin-bottom: 12px; }
+    .ctl-label { font-size: 0.74rem; font-weight: 800; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+    .mode-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .mode-btn {
+      border: 2px solid #e2e8f0; background: #f8fafc; border-radius: 12px; padding: 9px 4px;
+      font-weight: 800; font-size: 0.8rem; color: var(--muted); cursor: pointer; line-height: 1.2;
+    }
+    .mode-btn.active { background: #ffedd5; border-color: var(--primary); color: var(--primary-dark); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      border: 1.5px solid #e2e8f0; background: #fff; padding: 7px 11px;
+      border-radius: 10px; font-weight: 800; font-size: 0.8rem; color: var(--muted); cursor: pointer;
+    }
+    .pill.active { background: #ffedd5; border-color: var(--primary); color: var(--primary-dark); }
+
+    .status-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .status-box { background: var(--card); border-radius: 14px; padding: 10px 12px; box-shadow: 0 4px 12px rgba(15,23,42,0.05); text-align: center; cursor: pointer; }
+    .status-val { font-size: 1.05rem; font-weight: 900; }
+    .status-lbl { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+
+    .letter-card { background: var(--card); border-radius: 26px; padding: 22px 18px 26px; box-shadow: var(--shadow); text-align: center; margin-bottom: 14px; }
+    .stars-row { display: flex; justify-content: center; gap: 6px; margin-bottom: 4px; }
+    .star-icon { color: #cbd5e1; }
+    .star-icon.earned { color: var(--amber); }
+    .prompt { font-size: 0.95rem; font-weight: 800; color: var(--muted); margin: 6px 0 0; min-height: 22px; }
+    .big-letter {
+      font-size: clamp(7rem, 38vw, 11rem);
+      font-weight: 700; line-height: 1.1; color: var(--text);
+      margin: 6px 0 4px; min-height: 160px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: "Andika", "Century Gothic", "Trebuchet MS", "Comic Sans MS", -apple-system, "Segoe UI", Arial, sans-serif;
+    }
+    .big-letter.small-text { font-size: 2rem; }
+    .cue { font-size: 0.85rem; font-weight: 700; color: #94a3b8; min-height: 20px; margin-bottom: 14px; }
+
+    .grade-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 520px; margin: 0 auto; }
+    .grade-btn { padding: 16px 8px; border-radius: 18px; border: none; font-weight: 900; font-size: 1rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .grade-btn:active { transform: scale(0.96); }
+    .btn-got { background: #d1fae5; color: #065f46; border: 2px solid #10b981; }
+    .btn-maybe { background: #fef3c7; color: #92400e; border: 2px solid #f59e0b; }
+    .btn-miss { background: #fee2e2; color: #991b1b; border: 2px solid #ef4444; }
+    .grade-sub { font-size: 0.72rem; font-weight: 700; opacity: 0.85; }
+
+    .bottom-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .action-btn {
+      padding: 12px 8px; border-radius: 14px; border: none; font-weight: 800; font-size: 0.85rem; cursor: pointer;
+      background: var(--card); color: var(--text); box-shadow: 0 4px 12px rgba(15,23,42,0.06);
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+
+
+    .test-overlay { position: fixed; inset: 0; background: var(--bg); z-index: 70; display: none; overflow-y: auto; padding: 12px; padding-bottom: 40px; }
+    .test-overlay.open { display: block; }
+    .t-card { background: var(--card); border-radius: 26px; padding: 22px 18px; box-shadow: 0 8px 24px rgba(15,23,42,0.08); margin-bottom: 14px; text-align: center; }
+    .t-title { font-size: 1.3rem; font-weight: 900; margin: 0 0 6px; }
+    .t-sub { font-size: 0.9rem; font-weight: 700; color: var(--muted); margin: 0 0 14px; line-height: 1.4; }
+    .t-label { font-size: 0.74rem; font-weight: 800; color: var(--muted); text-transform: uppercase; margin: 12px 0 6px; }
+    .t-row { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+    .t-big { font-size: clamp(3.4rem, 18vw, 6rem); font-weight: 800; line-height: 1.15; margin: 10px 0; min-height: 110px; display: flex; align-items: center; justify-content: center; word-break: break-word; }
+    .t-btn { padding: 16px 10px; border-radius: 18px; border: none; font-weight: 900; font-size: 1.05rem; cursor: pointer; }
+    .t-btn:active { transform: scale(0.97); }
+    .t-btn.start { background: var(--primary); color: #fff; width: 100%; margin-top: 16px; }
+    .t-btn.start:disabled { opacity: 0.4; }
+    .t-btn.right { background: #d1fae5; color: #065f46; border: 2px solid #10b981; }
+    .t-btn.wrong { background: #fee2e2; color: #991b1b; border: 2px solid #ef4444; }
+    .t-btn.plain { background: #e2e8f0; color: var(--text); }
+    .t-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 520px; margin: 0 auto; }
+    .t-score { font-size: 3.2rem; font-weight: 900; color: var(--primary); line-height: 1.1; }
+    .t-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; }
+    .t-chip { padding: 6px 12px; border-radius: 10px; font-weight: 800; font-size: 1rem; }
+    .t-chip.ok { background: #d1fae5; color: #065f46; }
+    .t-chip.no { background: #fee2e2; color: #991b1b; }
+    .t-hist { text-align: left; font-size: 0.85rem; font-weight: 700; border-bottom: 1px solid #e2e8f0; padding: 8px 2px; }
+    .t-hist small { display: block; color: var(--muted); font-weight: 600; }
+    .t-bar { height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-bottom: 4px; }
+    .t-bar > div { height: 100%; background: var(--primary); width: 0; transition: width 0.2s; }
+
+    .celebration-layer { position: fixed; inset: 0; pointer-events: none; z-index: 100; display: flex; align-items: center; justify-content: center; }
+    .celeb-banner { background: rgba(255,255,255,0.96); border: 4px solid var(--primary); border-radius: 26px; padding: 22px 28px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 60; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 22px; max-width: 640px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.22); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 14px; }
+    .modal-head h3 { margin: 0; font-size: 1.2rem; font-weight: 900; }
+    .close-btn { width: 34px; height: 34px; border-radius: 50%; border: none; background: #f1f5f9; font-size: 1.2rem; font-weight: 800; cursor: pointer; }
+    .mastery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin-top: 12px; }
+    .letter-cell { border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 8px 4px; text-align: center; font-weight: 800; font-size: 1.3rem; background: #f8fafc; }
+    .letter-cell.infocus { outline: 3px solid var(--primary); outline-offset: -2px; }
+    .letter-cell.m3 { background: #fef3c7; border-color: var(--amber); }
+    .letter-cell.m12 { background: #ffedd5; border-color: #fdba74; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 9px 6px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+    .letter-cell .s { color:#d97706; font-size:0.75rem; }
+  </style>
+</head>
+<body>
+  <div class="celebration-layer" id="celebrationLayer"></div>
+
+  <div class="container">
+    <div class="top-nav">
+      <a class="home-link" href="index.html">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        Home Hub
+      </a>
+      <div class="kid-pill" id="activeKidLabel">Playing as Guest</div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="ctl-label">What are we practicing?</div>
+      <div class="mode-grid" id="modeGrid"></div>
+      <div class="row">
+        <div>
+          <div class="ctl-label" style="margin-bottom:4px;">Letters at a time</div>
+          <div style="display:flex;gap:6px;" id="focusRow"></div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="pill" id="orderBtn" onclick="toggleOrder()">Order: A-Z</button>
+          <button class="pill active" id="celebToggleBtn" onclick="toggleCeleb()">Party: ON</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-strip">
+      <div class="status-box" onclick="openMasteryModal()">
+        <div class="status-val" id="poolDisplay">0 of 26</div>
+        <div class="status-lbl">Active Pool</div>
+      </div>
+      <div class="status-box">
+        <div class="status-val" id="streakDisplay">0 / 10</div>
+        <div class="status-lbl">Next Surprise</div>
+      </div>
+      <div class="status-box" onclick="openMasteryModal()">
+        <div class="status-val" id="masteryCountDisplay">0 / 26</div>
+        <div class="status-lbl">Mastered (3*)</div>
+      </div>
+    </div>
+
+    <div class="letter-card">
+      <div class="stars-row" id="letterStars"></div>
+      <div class="prompt" id="promptText"></div>
+      <div class="big-letter" id="bigLetter">A</div>
+      <div class="cue" id="cueText"></div>
+      <div class="grade-grid">
+        <button class="grade-btn btn-got" onclick="gradeLetter('got')">
+          <span>Got It</span><span class="grade-sub">+1 Star</span>
+        </button>
+        <button class="grade-btn btn-maybe" onclick="gradeLetter('maybe')">
+          <span>Maybe</span><span class="grade-sub">Keep Stars</span>
+        </button>
+        <button class="grade-btn btn-miss" onclick="gradeLetter('miss')">
+          <span>Missed</span><span class="grade-sub">Reset Stars</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="action-btn" onclick="openMasteryModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Mastery
+      </button>
+      <button class="action-btn" onclick="openTest()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Test
+      </button>
+      <button class="action-btn" onclick="openReportModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Report
+      </button>
+    </div>
+  </div>
+
+
+  <div class="test-overlay" id="testOverlay">
+    <div class="container">
+      <div class="top-nav">
+        <button class="home-link" style="border:none;cursor:pointer;" onclick="exitTest()">&times; Exit Test</button>
+        <div class="kid-pill" id="testProgressPill"></div>
+      </div>
+
+      <div id="testStart" class="t-card">
+        <h2 class="t-title">Alphabet Test</h2>
+        <p class="t-sub" id="testStartInfo"></p>
+        <div class="t-label">What to test</div>
+        <div class="t-row" id="testModeRow"></div>
+        <div class="t-label">Order</div>
+        <div class="t-row" id="testOrderRow"></div>
+        <button class="t-btn start" id="testStartBtn" onclick="startTest()">Start Test</button>
+        <div class="t-label" style="margin-top:20px;">Past tests</div>
+        <div id="testHistory"></div>
+      </div>
+
+      <div id="testRun" style="display:none;">
+        <div class="t-card">
+          <div class="t-bar"><div id="testBar"></div></div>
+          <div class="t-sub" id="testPrompt" style="margin:6px 0 0;"></div>
+          <div class="t-big" id="testItem"></div>
+          <div class="t-sub" id="testCue" style="margin:0 0 12px;min-height:18px;"></div>
+          <div class="t-two">
+            <button class="t-btn right" onclick="answerTest(true)">Right</button>
+            <button class="t-btn wrong" onclick="answerTest(false)">Wrong</button>
+          </div>
+          <button class="t-btn plain" style="margin-top:12px;padding:10px 18px;font-size:0.85rem;" onclick="undoTest()">Undo last</button>
+        </div>
+      </div>
+
+      <div id="testResults" style="display:none;">
+        <div class="t-card">
+          <div class="t-sub" id="resultTitle" style="margin:0;"></div>
+          <div class="t-score" id="resultScore"></div>
+          <div class="t-sub" id="resultPct"></div>
+          <div class="t-label">Missed</div>
+          <div class="t-chips" id="resultMissed"></div>
+          <div class="t-label">Got right</div>
+          <div class="t-chips" id="resultRight"></div>
+          <div class="t-two" style="margin-top:14px;">
+            <button class="t-btn plain" id="retestBtn" onclick="retestMissed()">Retest missed</button>
+            <button class="t-btn plain" onclick="copyTestResults()">Copy results</button>
+          </div>
+          <div class="t-two" style="margin-top:10px;">
+            <button class="t-btn plain" onclick="showTestStart()">Test again</button>
+            <button class="t-btn start" style="margin-top:0;" onclick="exitTest()">Done</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="masteryModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="masteryModalTitle">Mastery</h3>
+        <button class="close-btn" onclick="closeModal('masteryModal')">&times;</button>
+      </div>
+      <div class="ctl-label">Switch view</div>
+      <div class="mode-grid" id="masteryModeGrid"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <span style="font-size:0.85rem;color:var(--muted);font-weight:700;">3 Got-Its = Mastered</span>
+        <button class="pill" style="background:#fee2e2;color:#b91c1c;border:none;" onclick="resetMastery()">Reset This View</button>
+      </div>
+      <div class="mastery-grid" id="masteryGrid"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="reportModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Daily Alphabet Report</h3>
+        <button class="close-btn" onclick="closeModal('reportModal')">&times;</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Date</th><th>Minutes</th><th>Got It</th><th>Maybe / Missed</th></tr></thead>
+          <tbody id="reportTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var SUPABASE_URL = "https://pumtkptjztjpmqntzrex.supabase.co";
+    var SUPABASE_KEY = "sb_publishable_lc7zRuRoptfWFULLvYEPbw_7aX0wgEW";
+
+    function sbHeaders(extra) {
+      var h = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
+      if (SUPABASE_KEY.indexOf("sb_") !== 0) h["Authorization"] = "Bearer " + SUPABASE_KEY;
+      if (extra) Object.keys(extra).forEach(function(k) { h[k] = extra[k]; });
+      return h;
+    }
+    function reportSync(res) {
+      try {
+        if (res && res.ok) { localStorage.removeItem("ls_sync_error"); return; }
+        if (!res) { localStorage.setItem("ls_sync_error", "Network error (could not reach the database)"); return; }
+        res.text().then(function(t) {
+          localStorage.setItem("ls_sync_error", res.status + ": " + String(t).slice(0, 200));
+        });
+      } catch (e) {}
+    }
+
+    var GUEST = "__guest__";
+    var activeKid = localStorage.getItem("ls_active_kid") || GUEST;
+    if (activeKid === "Player 1") activeKid = GUEST;
+    var familyCode = localStorage.getItem("ls_family_code") || "";
+    var isGuest = (activeKid === GUEST);
+    var kidName = isGuest ? "Guest" : activeKid;
+    var cloudOn = !!familyCode && !isGuest;
+    document.getElementById("activeKidLabel").textContent = isGuest ? "Playing as Guest" : "Learner: " + activeKid;
+
+    var progressKey = "ls_progress_" + activeKid + "_alpha";
+    var progressData = JSON.parse(localStorage.getItem(progressKey) || "null") || { mastery: {}, daily_logs: {} };
+
+    // Each mode is tracked on its own, so "knows the capital A" and "knows the sound of A" are separate stars.
+    var MODES = [
+      { id: "upper", label: "Capital Letters", short: "Capitals", prompt: "What letter is this?", pool: "upper" },
+      { id: "lower", label: "Lowercase Letters", short: "Lowercase", prompt: "What letter is this?", pool: "lower" },
+      { id: "sound", label: "Letter Sounds", short: "Sounds", prompt: "What sound does it make?", pool: "upper" },
+      { id: "write", label: "Writing Letters", short: "Writing", prompt: "Write this letter from memory!", pool: "both" }
+    ];
+    // Parent cue for the sound mode (hard c / short vowel sounds).
+    var SOUND_CUE = {
+      a: "/a/ as in apple", b: "/b/ as in ball", c: "/k/ as in cat", d: "/d/ as in dog", e: "/e/ as in egg",
+      f: "/f/ as in fish", g: "/g/ as in goat", h: "/h/ as in hat", i: "/i/ as in igloo", j: "/j/ as in jam",
+      k: "/k/ as in kite", l: "/l/ as in lion", m: "/m/ as in moon", n: "/n/ as in nest", o: "/o/ as in octopus",
+      p: "/p/ as in pig", q: "/kw/ as in queen", r: "/r/ as in rabbit", s: "/s/ as in sun", t: "/t/ as in tiger",
+      u: "/u/ as in umbrella", v: "/v/ as in van", w: "/w/ as in watch", x: "/ks/ as in box", y: "/y/ as in yo-yo", z: "/z/ as in zebra"
+    };
+    var LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+    // Easiest-first order: letters in her name and common early letters can be edited here later.
+    var EASY_ORDER = "AMSTPIOCNBHRFDLGEUKJWVYZXQ".split("");
+
+    var modeId = localStorage.getItem("ls_alpha_mode_" + activeKid) || "upper";
+    if (!MODES.some(function(m) { return m.id === modeId; })) modeId = "upper";
+    var orderMode = localStorage.getItem("ls_alpha_order_" + activeKid) || "az";   // "az" or "easy"
+    var FOCUS_OPTIONS = [5, 10, 26];
+    var focusSize = parseInt(localStorage.getItem("ls_alpha_focus_" + activeKid), 10);
+    if (isNaN(focusSize)) focusSize = 26;
+
+    var currentLetter = "A";
+    var letterStart = Date.now();
+    var streakCount = 0;
+    var celebOn = true;
+    var celebIndex = 0;
+
+    function todayKey() {
+      var d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+    function modeById(id) { return MODES.filter(function(m) { return m.id === id; })[0]; }
+
+    // What is shown on the card for a letter in the given mode.
+    function displayFor(letter, mid) {
+      if (mid === "lower") return letter.toLowerCase();
+      if (mid === "write") return letter.toUpperCase() + letter.toLowerCase();
+      return letter.toUpperCase();
+    }
+    function keyFor(letter, mid) { return mid + "_" + letter.toUpperCase(); }
+    function starsFor(letter, mid) { return progressData.mastery[keyFor(letter, mid)] || 0; }
+
+    function orderedLetters() {
+      return orderMode === "easy" ? EASY_ORDER.slice() : LETTERS.slice();
+    }
+
+    function focusLetters() {
+      var all = orderedLetters();
+      var unmastered = all.filter(function(l) { return starsFor(l, modeId) < 3; });
+      return focusSize > 0 && focusSize < 26 ? unmastered.slice(0, focusSize) : unmastered;
+    }
+
+    function saveProgress() {
+      localStorage.setItem(progressKey, JSON.stringify(progressData));
+      if (cloudOn) {
+        fetch(SUPABASE_URL + "/rest/v1/suite_progress", {
+          method: "POST",
+          headers: sbHeaders({ "Prefer": "resolution=merge-duplicates" }),
+          body: JSON.stringify({
+            id: familyCode + "_" + activeKid + "_alpha",
+            family_code: familyCode,
+            kid_name: activeKid,
+            app_type: "alpha",
+            mastery: progressData.mastery,
+            daily_logs: progressData.daily_logs,
+            updated_at: new Date().toISOString()
+          })
+        }).then(reportSync).catch(function() { reportSync(null); });
+      }
+    }
+
+    function renderModeButtons(containerId, onPick) {
+      var box = document.getElementById(containerId);
+      box.innerHTML = "";
+      MODES.forEach(function(m) {
+        var b = document.createElement("button");
+        b.className = "mode-btn" + (m.id === modeId ? " active" : "");
+        b.textContent = m.short;
+        b.onclick = function() { onPick(m.id); };
+        box.appendChild(b);
+      });
+    }
+
+    function setMode(id) {
+      modeId = id;
+      localStorage.setItem("ls_alpha_mode_" + activeKid, id);
+      renderControls();
+      pickNextLetter();
+      if (document.getElementById("masteryModal").classList.contains("open")) openMasteryModal();
+    }
+
+    function renderFocusPills() {
+      var row = document.getElementById("focusRow");
+      row.innerHTML = "";
+      FOCUS_OPTIONS.forEach(function(n) {
+        var b = document.createElement("button");
+        b.className = "pill" + (n === focusSize ? " active" : "");
+        b.textContent = n === 26 ? "All" : String(n);
+        b.onclick = function() {
+          focusSize = n;
+          localStorage.setItem("ls_alpha_focus_" + activeKid, String(n));
+          renderFocusPills();
+          pickNextLetter();
+        };
+        row.appendChild(b);
+      });
+    }
+
+    function renderControls() {
+      renderModeButtons("modeGrid", setMode);
+      renderFocusPills();
+      var ob = document.getElementById("orderBtn");
+      ob.textContent = "Order: " + (orderMode === "easy" ? "Easy first" : "A-Z");
+      ob.className = "pill" + (orderMode === "easy" ? " active" : "");
+    }
+
+    function toggleOrder() {
+      orderMode = orderMode === "az" ? "easy" : "az";
+      localStorage.setItem("ls_alpha_order_" + activeKid, orderMode);
+      renderControls();
+      pickNextLetter();
+    }
+
+    function pickNextLetter() {
+      var all = orderedLetters();
+      var mastered = all.filter(function(l) { return starsFor(l, modeId) >= 3; });
+      document.getElementById("masteryCountDisplay").textContent = mastered.length + " / 26";
+
+      var focus = focusLetters();
+      document.getElementById("poolDisplay").textContent = focus.length + " of 26";
+
+      var pool = focus;
+      // Once everything in the window is mastered (or now and then), mix in review of mastered letters.
+      if (focus.length === 0 || (mastered.length > 0 && Math.random() < 0.12)) {
+        pool = mastered.length ? mastered : all;
+      }
+      var next = pool[Math.floor(Math.random() * pool.length)];
+      if (currentLetter && pool.length > 1 && next === currentLetter) {
+        next = pool[(pool.indexOf(next) + 1) % pool.length];
+      }
+      currentLetter = next;
+      letterStart = Date.now();
+      renderLetter();
+    }
+
+    function renderLetter() {
+      var m = modeById(modeId);
+      var big = document.getElementById("bigLetter");
+      var text = displayFor(currentLetter, modeId);
+      big.textContent = modeId === "write" ? currentLetter.toUpperCase() + " " + currentLetter.toLowerCase() : text;
+      big.style.fontSize = modeId === "write" ? "clamp(5rem, 26vw, 8rem)" : "";
+      document.getElementById("promptText").textContent = m.prompt;
+      document.getElementById("cueText").textContent = modeId === "sound" ? "Parent cue: " + SOUND_CUE[currentLetter.toLowerCase()] : (modeId === "write" ? "Got It = wrote it correctly on her own" : "");
+
+      var s = starsFor(currentLetter, modeId);
+      var row = document.getElementById("letterStars");
+      row.innerHTML = "";
+      for (var i = 1; i <= 3; i++) {
+        row.innerHTML += '<svg class="star-icon ' + (i <= s ? 'earned' : '') + '" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+      }
+    }
+
+    function gradeLetter(result) {
+      var key = keyFor(currentLetter, modeId);
+      var elapsed = Math.min(30000, Date.now() - letterStart);
+      var day = todayKey();
+      if (!progressData.daily_logs[day]) progressData.daily_logs[day] = { right: 0, maybe: 0, wrong: 0, totalMs: 0 };
+      progressData.daily_logs[day].totalMs += elapsed;
+
+      var cur = progressData.mastery[key] || 0;
+      if (result === "got") {
+        progressData.mastery[key] = Math.min(3, cur + 1);
+        progressData.daily_logs[day].right += 1;
+        streakCount += 1;
+        document.getElementById("streakDisplay").textContent = (streakCount % 10 === 0 ? 10 : streakCount % 10) + " / 10";
+        if (streakCount % 10 === 0 && celebOn) triggerCelebration();
+      } else if (result === "maybe") {
+        progressData.daily_logs[day].maybe += 1;
+      } else {
+        progressData.mastery[key] = 0;
+        progressData.daily_logs[day].wrong += 1;
+      }
+      saveProgress();
+      pickNextLetter();
+    }
+
+    function triggerCelebration() {
+      var layer = document.getElementById("celebrationLayer");
+      var titles = ["10 LETTERS!", "ALPHABET STAR!", "AWESOME LETTERS!", "LETTER CHAMPION!"];
+      var title = titles[celebIndex % titles.length];
+      celebIndex += 1;
+      layer.innerHTML = '<div class="celeb-banner"><div style="font-size:1.45rem;font-weight:900;color:#ea580c;">' + title + '</div><div style="font-size:0.9rem;font-weight:700;color:#475569;margin-top:4px;">' + streakCount + ' Letters Done!</div></div>';
+      setTimeout(function() { layer.innerHTML = ""; }, 1650);
+    }
+
+    function toggleCeleb() {
+      celebOn = !celebOn;
+      var btn = document.getElementById("celebToggleBtn");
+      btn.textContent = "Party: " + (celebOn ? "ON" : "OFF");
+      btn.className = "pill" + (celebOn ? " active" : "");
+    }
+
+    function openMasteryModal() {
+      var m = modeById(modeId);
+      document.getElementById("masteryModalTitle").textContent = kidName + ": " + m.label;
+      document.getElementById("masteryModal").classList.add("open");
+      renderModeButtons("masteryModeGrid", setMode);
+      var inFocus = {};
+      focusLetters().forEach(function(l) { inFocus[l] = true; });
+      var grid = document.getElementById("masteryGrid");
+      grid.innerHTML = orderedLetters().map(function(l) {
+        var s = starsFor(l, modeId);
+        var cls = s >= 3 ? "letter-cell m3" : (s > 0 ? "letter-cell m12" : "letter-cell");
+        if (focusSize > 0 && focusSize < 26 && inFocus[l]) cls += " infocus";
+        var starsTxt = "";
+        for (var i = 0; i < 3; i++) starsTxt += (i < s ? "*" : "-");
+        var shown = modeId === "lower" ? l.toLowerCase() : (modeId === "write" ? l + l.toLowerCase() : l);
+        return '<div class="' + cls + '"><div>' + shown + '</div><div class="s">' + starsTxt + '</div></div>';
+      }).join("");
+    }
+
+    function resetMastery() {
+      var m = modeById(modeId);
+      if (confirm("Reset all stars for " + m.label + "?")) {
+        LETTERS.forEach(function(l) { delete progressData.mastery[keyFor(l, modeId)]; });
+        saveProgress();
+        openMasteryModal();
+        pickNextLetter();
+      }
+    }
+
+    function openReportModal() {
+      document.getElementById("reportModal").classList.add("open");
+      var tbody = document.getElementById("reportTableBody");
+      var days = Object.keys(progressData.daily_logs || {}).sort().reverse();
+      if (!days.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px;">No letters practiced yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = days.map(function(d) {
+        var r = progressData.daily_logs[d];
+        var mins = Math.max(1, Math.round((r.totalMs || 0) / 60000));
+        return '<tr><td><strong>' + d + '</strong></td><td>' + mins + ' min</td><td style="color:#059669;font-weight:800;">' + r.right + '</td><td style="color:#d97706;font-weight:700;">' + ((r.maybe || 0) + (r.wrong || 0)) + '</td></tr>';
+      }).join("");
+    }
+
+
+    // ---------- Test mode: run through everything once, then see right and wrong ----------
+    // A test only checks. It does not change stars.
+    var TEST_KEY = "ls_tests_" + activeKid + "_alpha";
+    var testShuffle = false;
+    var test = null;   // { items: [], answers: [], idx: 0, retest: false }
+    var lastResult = null;
+
+    function tEsc(s) {
+      return String(s).replace(/[&<>"']/g, function(m) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]; });
+    }
+    function loadTests() {
+      try { return JSON.parse(localStorage.getItem(TEST_KEY) || "[]") || []; } catch (e) { return []; }
+    }
+    function shuffleArr(a) {
+      a = a.slice();
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+    function showPanel(id) {
+      ["testStart", "testRun", "testResults"].forEach(function(p) {
+        document.getElementById(p).style.display = (p === id ? "block" : "none");
+      });
+    }
+    function openTest() {
+      document.getElementById("testOverlay").classList.add("open");
+      window.scrollTo(0, 0);
+      showTestStart();
+    }
+    function exitTest() {
+      if (test && test.idx < test.items.length && test.answers.length > 0) {
+        if (!confirm("Stop this test? Your answers so far will not be saved.")) return;
+      }
+      test = null;
+      document.getElementById("testOverlay").classList.remove("open");
+    }
+    function renderOrderRow() {
+      var row = document.getElementById("testOrderRow");
+      row.innerHTML = "";
+      [[false, "A to Z"], [true, "Shuffled"]].forEach(function(o) {
+        var b = document.createElement("button");
+        b.className = "pill" + (testShuffle === o[0] ? " active" : "");
+        b.textContent = o[1];
+        b.onclick = function() { testShuffle = o[0]; renderOrderRow(); };
+        row.appendChild(b);
+      });
+    }
+    function showTestStart() {
+      test = null;
+      showPanel("testStart");
+      document.getElementById("testProgressPill").textContent = kidName;
+      renderOrderRow();
+      if (typeof renderTestModePills === "function") renderTestModePills();
+      renderTestStartInfo();
+      var past = loadTests().slice(0, 5);
+      document.getElementById("testHistory").innerHTML = past.length ? past.map(function(r) {
+        return '<div class="t-hist">' + tEsc(r.date) + ' &bull; ' + tEsc(r.label) + ' &bull; <strong>' + r.correct + ' / ' + r.total + '</strong>' +
+          (r.missed && r.missed.length ? '<small>Missed: ' + r.missed.map(tEsc).join(", ") + '</small>' : '') + '</div>';
+      }).join("") : '<div class="t-sub">No tests yet.</div>';
+    }
+    function startTest(onlyItems) {
+      var items = onlyItems || getTestItems();
+      if (!items.length) return;
+      test = { items: testShuffle || onlyItems ? shuffleArr(items) : items.slice(), answers: [], idx: 0, retest: !!onlyItems };
+      showPanel("testRun");
+      renderTestItem();
+    }
+    function renderTestItem() {
+      var n = test.items.length;
+      document.getElementById("testProgressPill").textContent = (test.idx + 1) + " / " + n;
+      document.getElementById("testBar").style.width = Math.round(test.idx / n * 100) + "%";
+      paintTestItem(test.items[test.idx]);
+    }
+    function answerTest(ok) {
+      if (!test || test.idx >= test.items.length) return;
+      test.answers.push(ok);
+      test.idx += 1;
+      if (test.idx >= test.items.length) finishTest(); else renderTestItem();
+    }
+    function undoTest() {
+      if (!test || !test.answers.length) return;
+      if (test.idx >= test.items.length) return;
+      test.answers.pop();
+      test.idx -= 1;
+      renderTestItem();
+    }
+    function finishTest() {
+      var right = [], missed = [];
+      test.items.forEach(function(it, i) { (test.answers[i] ? right : missed).push(it); });
+      var label = testLabel() + (test.retest ? " (retest)" : "");
+      lastResult = { date: todayKey(), label: label, total: test.items.length, correct: right.length,
+                     missedItems: missed, missed: missed.map(fmtTestItem), right: right.map(fmtTestItem) };
+      if (!test.retest) {
+        var hist = loadTests();
+        hist.unshift({ date: lastResult.date, label: label, total: lastResult.total, correct: lastResult.correct, missed: lastResult.missed });
+        localStorage.setItem(TEST_KEY, JSON.stringify(hist.slice(0, 30)));
+      }
+      test = null;
+      showPanel("testResults");
+      document.getElementById("testProgressPill").textContent = "Finished";
+      document.getElementById("resultTitle").textContent = label;
+      document.getElementById("resultScore").textContent = lastResult.correct + " / " + lastResult.total;
+      document.getElementById("resultPct").textContent = Math.round(lastResult.correct / lastResult.total * 100) + "%";
+      document.getElementById("resultMissed").innerHTML = lastResult.missed.length
+        ? lastResult.missed.map(function(x) { return '<span class="t-chip no">' + tEsc(x) + '</span>'; }).join("")
+        : '<span class="t-sub" style="margin:0;">None, perfect!</span>';
+      document.getElementById("resultRight").innerHTML = lastResult.right.length
+        ? lastResult.right.map(function(x) { return '<span class="t-chip ok">' + tEsc(x) + '</span>'; }).join("")
+        : '<span class="t-sub" style="margin:0;">None this time.</span>';
+      document.getElementById("retestBtn").style.display = lastResult.missed.length ? "block" : "none";
+    }
+    function retestMissed() {
+      if (lastResult && lastResult.missedItems.length) startTest(lastResult.missedItems);
+    }
+    function copyTestResults() {
+      if (!lastResult) return;
+      var text = kidName + " - " + lastResult.label + " - " + lastResult.date + ": " + lastResult.correct + "/" + lastResult.total +
+        (lastResult.missed.length ? "\nMissed: " + lastResult.missed.join(", ") : "\nNo misses");
+      function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(fallback); else fallback();
+      alert("Copied!");
+    }
+
+    var testModeId = modeId;
+    function getTestItems() { return LETTERS.slice(); }
+    function fmtTestItem(l) { return testModeId === "write" ? l + l.toLowerCase() : displayFor(l, testModeId); }
+    function testLabel() { return modeById(testModeId).label; }
+    function renderTestModePills() {
+      var row = document.getElementById("testModeRow");
+      row.innerHTML = "";
+      MODES.forEach(function(m) {
+        var b = document.createElement("button");
+        b.className = "pill" + (m.id === testModeId ? " active" : "");
+        b.textContent = m.short;
+        b.onclick = function() { testModeId = m.id; renderTestModePills(); renderTestStartInfo(); };
+        row.appendChild(b);
+      });
+    }
+    function renderTestStartInfo() {
+      document.getElementById("testStartInfo").textContent = "All 26 letters: " + testLabel() + ". Show each one, then tap Right or Wrong.";
+      document.getElementById("testStartBtn").disabled = false;
+    }
+    var _origShowTestStart = null;
+    function paintTestItem(l) {
+      document.getElementById("testPrompt").textContent = modeById(testModeId).prompt;
+      document.getElementById("testItem").textContent = testModeId === "write" ? l + " " + l.toLowerCase() : displayFor(l, testModeId);
+      document.getElementById("testCue").textContent = testModeId === "sound" ? "Parent cue: " + SOUND_CUE[l.toLowerCase()] : "";
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    renderControls();
+    pickNextLetter();
+  </script>
+</body>
+</html>

@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    // Kid lock: if a game is locked on this device, every page goes straight to it.
+    (function () {
+      try {
+        var locked = localStorage.getItem("ls_locked_game");
+        if (!locked) return;
+        var here = location.pathname.split("/").pop() || "index.html";
+        if (here === locked) { document.documentElement.classList.add("kid-locked"); return; }
+        location.replace(locked);
+      } catch (e) {}
+    })();
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Family Learning Suite</title>
@@ -162,6 +174,17 @@
     .stat-box .num { font-size: 1.4rem; font-weight: 900; color: var(--primary); }
     .stat-box .lbl { font-size: 0.75rem; font-weight: 700; color: var(--muted); }
   </style>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#db2777" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Learning" />
+  <script>
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener("load", function() { navigator.serviceWorker.register("sw.js").catch(function() {}); });
+    }
+  </script>
 </head>
 <body>
   <div class="container">
@@ -244,6 +267,23 @@
         </div>
         <span class="badge" style="background:#e0f2fe;color:#0369a1;">Timer &bull; Book Log</span>
       </a>
+    </div>
+
+    <div class="section-card" id="lockCard">
+      <div style="font-weight:900;font-size:1rem;margin-bottom:4px;">Kid Lock</div>
+      <div style="font-size:0.88rem;font-weight:600;color:#64748b;margin-bottom:10px;line-height:1.45;">Lock this device to one game so a child can't switch games or change settings. Set the game up first (range, hints, learner), then lock. To get out, tap the small padlock in the corner and enter your PIN.</div>
+      <select id="lockGameSelect" style="width:100%;padding:12px;border-radius:12px;border:2px solid #e2e8f0;font-size:1rem;font-weight:700;margin-bottom:10px;background:#fff;">
+        <option value="prek-counting.html">Counting</option>
+        <option value="math-facts.html">Math Facts</option>
+      </select>
+      <button style="padding:12px 18px;border:none;border-radius:12px;background:#0f172a;color:#fff;font-weight:800;font-size:0.95rem;cursor:pointer;" onclick="lockToGame()">Lock to this game</button>
+      <button style="padding:12px 18px;border:none;border-radius:12px;background:#e2e8f0;color:#1e293b;font-weight:800;font-size:0.95rem;cursor:pointer;margin-left:6px;" onclick="changePin()">Change PIN</button>
+    </div>
+
+    <div class="section-card" id="installCard" style="display:none;">
+      <div style="font-weight:900;font-size:1rem;margin-bottom:4px;">Install as an app</div>
+      <div id="installText" style="font-size:0.88rem;font-weight:600;color:#64748b;margin-bottom:10px;line-height:1.45;">Add this to the home screen so it opens full screen like an app.</div>
+      <button id="installBtn" style="display:none;padding:12px 18px;border:none;border-radius:12px;background:#db2777;color:#fff;font-weight:800;font-size:0.95rem;cursor:pointer;" onclick="installApp()">Install App</button>
     </div>
 
     <div class="section-card">
@@ -683,6 +723,70 @@
 
     renderKids();
     if (state.familyCode) pullFromCloud();
+
+    // ---------- Install as an app ----------
+    var deferredInstall = null;
+    function isStandalone() {
+      return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+    }
+    function showInstallCard(text, showBtn) {
+      if (isStandalone()) return;
+      document.getElementById("installText").textContent = text;
+      document.getElementById("installBtn").style.display = showBtn ? "inline-block" : "none";
+      document.getElementById("installCard").style.display = "block";
+    }
+    window.addEventListener("beforeinstallprompt", function(e) {
+      e.preventDefault();
+      deferredInstall = e;
+      showInstallCard("Add this to the home screen so it opens full screen like an app, and works without internet after the first load.", true);
+    });
+    window.addEventListener("appinstalled", function() {
+      document.getElementById("installCard").style.display = "none";
+    });
+    function installApp() {
+      if (!deferredInstall) return;
+      deferredInstall.prompt();
+      deferredInstall.userChoice.then(function() { deferredInstall = null; document.getElementById("installCard").style.display = "none"; });
+    }
+    (function iosHint() {
+      var ua = navigator.userAgent || "";
+      var isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (isIOS && !isStandalone()) {
+        showInstallCard("To install on an iPad or iPhone: open this page in Safari, tap the Share button, then tap Add to Home Screen.", false);
+      }
+    })();
+
+    // ---------- Kid lock ----------
+    function askNewPin(msg) {
+      var pin = prompt(msg || "Choose a 4-digit parent PIN:");
+      if (pin === null) return null;
+      if (!/^\d{4}$/.test(pin)) { alert("The PIN must be exactly 4 numbers."); return null; }
+      return pin;
+    }
+    function lockToGame() {
+      var pin = localStorage.getItem("ls_parent_pin");
+      if (!pin) {
+        pin = askNewPin("Choose a 4-digit parent PIN. You'll need it to unlock:");
+        if (!pin) return;
+        localStorage.setItem("ls_parent_pin", pin);
+      }
+      var game = document.getElementById("lockGameSelect").value;
+      if (!confirm("Lock this device to this game? To leave it you'll need your PIN.")) return;
+      localStorage.setItem("ls_locked_game", game);
+      location.href = game;
+    }
+    function changePin() {
+      var cur = localStorage.getItem("ls_parent_pin");
+      if (cur) {
+        var tried = prompt("Enter your current PIN:");
+        if (tried === null) return;
+        if (tried !== cur) { alert("That PIN is not right."); return; }
+      }
+      var pin = askNewPin("Choose a new 4-digit PIN:");
+      if (!pin) return;
+      localStorage.setItem("ls_parent_pin", pin);
+      alert("PIN saved.");
+    }
   </script>
 </body>
 </html>

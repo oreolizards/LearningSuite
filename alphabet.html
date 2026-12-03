@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    // Kid lock: if a game is locked on this device, every page goes straight to it.
+    (function () {
+      try {
+        var locked = localStorage.getItem("ls_locked_game");
+        if (!locked) return;
+        var here = location.pathname.split("/").pop() || "index.html";
+        if (here === locked) { document.documentElement.classList.add("kid-locked"); return; }
+        location.replace(locked);
+      } catch (e) {}
+    })();
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Alphabet Practice</title>
@@ -115,6 +127,27 @@
     .t-bar { height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-bottom: 4px; }
     .t-bar > div { height: 100%; background: var(--primary); width: 0; transition: width 0.2s; }
 
+
+    .flash-exit { display: none; position: fixed; top: 10px; left: 10px; width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(15,23,42,0.08); color: #64748b; font-size: 1.5rem; font-weight: 800; z-index: 50; cursor: pointer; line-height: 1; }
+    body.flash .flash-exit { display: block; }
+    body.flash { padding: 0; }
+    body.flash > .container { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; padding: 56px 12px 16px; }
+    body.flash > .container > .top-nav,
+    body.flash .controls-bar,
+    body.flash .status-strip,
+    body.flash .bottom-bar,
+    body.flash .stars-row,
+    body.flash .grade-sub { display: none; }
+    body.flash .grade-btn { padding: 26px 8px; font-size: 1.15rem; }
+    body.flash .letter-card { padding: 30px 18px; }
+    body.flash .big-letter { min-height: 34vh; }
+
+    [data-act] { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    .next-btn { display: none; width: 100%; max-width: 520px; margin: 0 auto; padding: 24px; border-radius: 18px; border: none; background: var(--primary); color: #fff; font-weight: 900; font-size: 1.25rem; cursor: pointer; }
+    .next-btn:active { transform: scale(0.97); }
+    body.grade-locked .grade-grid, body.grade-locked #undoWrap { display: none !important; }
+    body.grade-locked .next-btn { display: block; }
+    .grade-toast { display: none; position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 12px; font-weight: 800; font-size: 0.9rem; z-index: 95; max-width: 90vw; text-align: center; }
     .celebration-layer { position: fixed; inset: 0; pointer-events: none; z-index: 100; display: flex; align-items: center; justify-content: center; }
     .celeb-banner { background: rgba(255,255,255,0.96); border: 4px solid var(--primary); border-radius: 26px; padding: 22px 28px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
 
@@ -134,8 +167,21 @@
     th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
     .letter-cell .s { color:#d97706; font-size:0.75rem; }
   </style>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#db2777" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Learning" />
+  <script>
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener("load", function() { navigator.serviceWorker.register("sw.js").catch(function() {}); });
+    }
+  </script>
 </head>
 <body>
+  <div class="grade-toast" id="gradeToast"></div>
+  <button class="flash-exit" onclick="setFlash(false)" aria-label="Exit flashcard mode">&times;</button>
   <div class="celebration-layer" id="celebrationLayer"></div>
 
   <div class="container">
@@ -144,6 +190,7 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
         Home Hub
       </a>
+      <button class="pill" id="flashBtn" onclick="setFlash(true)">Flashcards</button>
       <div class="kid-pill" id="activeKidLabel">Playing as Guest</div>
     </div>
 
@@ -183,15 +230,22 @@
       <div class="big-letter" id="bigLetter">A</div>
       <div class="cue" id="cueText"></div>
       <div class="grade-grid">
-        <button class="grade-btn btn-got" onclick="gradeLetter('got')">
+        <button class="grade-btn btn-got" data-act="grade:got">
           <span>Got It</span><span class="grade-sub">+1 Star</span>
         </button>
-        <button class="grade-btn btn-maybe" onclick="gradeLetter('maybe')">
+        <button class="grade-btn btn-maybe" data-act="grade:maybe">
           <span>Maybe</span><span class="grade-sub">Keep Stars</span>
         </button>
-        <button class="grade-btn btn-miss" onclick="gradeLetter('miss')">
+        <button class="grade-btn btn-miss" data-act="grade:miss">
           <span>Missed</span><span class="grade-sub">Reset Stars</span>
         </button>
+      </div>
+      <div id="undoWrap" style="text-align:center;margin-top:12px;">
+        <button class="pill" id="undoBtn" onclick="undoGrade()" disabled style="opacity:0.5;">Undo last mark</button>
+      </div>
+      <button class="next-btn" id="nextBtn" onclick="kidNext()">Next</button>
+      <div style="text-align:center;margin-top:12px;">
+        <button class="pill" id="lockToggleBtn" onclick="toggleGradeLock()">Unlock to mark</button>
       </div>
     </div>
 
@@ -238,8 +292,8 @@
           <div class="t-big" id="testItem"></div>
           <div class="t-sub" id="testCue" style="margin:0 0 12px;min-height:18px;"></div>
           <div class="t-two">
-            <button class="t-btn right" onclick="answerTest(true)">Right</button>
-            <button class="t-btn wrong" onclick="answerTest(false)">Wrong</button>
+            <button class="t-btn right" data-act="test:right">Right</button>
+            <button class="t-btn wrong" data-act="test:wrong">Wrong</button>
           </div>
           <button class="t-btn plain" style="margin-top:12px;padding:10px 18px;font-size:0.85rem;" onclick="undoTest()">Undo last</button>
         </div>
@@ -263,6 +317,19 @@
             <button class="t-btn start" style="margin-top:0;" onclick="exitTest()">Done</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="pinModal" style="z-index:120;">
+    <div class="modal" style="max-width:340px;text-align:center;">
+      <h3 id="pinTitle" style="margin:0 0 6px;font-weight:900;">Parent PIN</h3>
+      <p id="pinMsg" style="margin:0 0 12px;font-size:0.88rem;font-weight:700;color:#64748b;line-height:1.4;"></p>
+      <input type="password" id="pinInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="width:100%;font-size:1.6rem;text-align:center;letter-spacing:0.4em;padding:12px;border:2px solid #e2e8f0;border-radius:12px;" />
+      <div id="pinErr" style="color:#b91c1c;font-weight:800;font-size:0.85rem;min-height:20px;margin-top:6px;"></div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button class="pill" style="flex:1;padding:12px;" onclick="pinCancel()">Cancel</button>
+        <button class="pill active" style="flex:1;padding:12px;" onclick="pinSubmit()">OK</button>
       </div>
     </div>
   </div>
@@ -419,6 +486,8 @@
     }
 
     function setMode(id) {
+      gradeHistory = [];
+      if (typeof updateUndoBtn === "function") updateUndoBtn();
       modeId = id;
       localStorage.setItem("ls_alpha_mode_" + activeKid, id);
       renderControls();
@@ -475,7 +544,8 @@
       if (currentLetter && pool.length > 1 && next === currentLetter) {
         next = pool[(pool.indexOf(next) + 1) % pool.length];
       }
-      currentLetter = next;
+      currentLetter = forcedItem || next;
+      forcedItem = null;
       letterStart = Date.now();
       renderLetter();
     }
@@ -505,6 +575,10 @@
       progressData.daily_logs[day].totalMs += elapsed;
 
       var cur = progressData.mastery[key] || 0;
+      gradeHistory.push({ item: currentLetter, display: displayFor(currentLetter, modeId), key: key,
+        had: Object.prototype.hasOwnProperty.call(progressData.mastery, key), prev: progressData.mastery[key],
+        result: result, day: day, elapsed: elapsed, prevStreak: streakCount });
+      if (gradeHistory.length > 20) gradeHistory.shift();
       if (result === "got") {
         progressData.mastery[key] = Math.min(3, cur + 1);
         progressData.daily_logs[day].right += 1;
@@ -517,8 +591,12 @@
         progressData.mastery[key] = 0;
         progressData.daily_logs[day].wrong += 1;
       }
+      var __lbl = gradeLabel(result);
+      var __w = gradeHistory.length ? gradeHistory[gradeHistory.length - 1].display : "";
       saveProgress();
       pickNextLetter();
+      updateUndoBtn();
+      showGradeToast(__lbl + ": " + __w);
     }
 
     function triggerCelebration() {
@@ -609,6 +687,7 @@
       });
     }
     function openTest() {
+      if (!gradingUnlocked) { requestUnlock(function() { unlockGrading(); openTest(); }); return; }
       document.getElementById("testOverlay").classList.add("open");
       window.scrollTo(0, 0);
       showTestStart();
@@ -738,6 +817,161 @@
       document.getElementById("testItem").textContent = testModeId === "write" ? l + " " + l.toLowerCase() : displayFor(l, testModeId);
       document.getElementById("testCue").textContent = testModeId === "sound" ? "Parent cue: " + SOUND_CUE[l.toLowerCase()] : "";
     }
+
+
+    // ---------- Flashcard mode: only the card and the grade buttons ----------
+    function setFlash(on) {
+      document.body.classList.toggle("flash", !!on);
+      localStorage.setItem("ls_flash_alpha", on ? "1" : "0");
+      window.scrollTo(0, 0);
+    }
+    setFlash(localStorage.getItem("ls_flash_alpha") === "1");
+
+
+    // ---------- Hold-to-mark and undo: a stray tap can't change mastery ----------
+    var gradeHistory = [];
+    var forcedItem = null;
+    var gradeToastTimer = null;
+
+    function showGradeToast(msg) {
+      var el = document.getElementById("gradeToast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(gradeToastTimer);
+      gradeToastTimer = setTimeout(function() { el.style.display = "none"; }, 2600);
+    }
+    function updateUndoBtn() {
+      var b = document.getElementById("undoBtn");
+      b.disabled = !gradeHistory.length;
+      b.style.opacity = gradeHistory.length ? "1" : "0.5";
+    }
+    function gradeLabel(r) { return r === "got" ? "Got It" : (r === "maybe" ? "Maybe" : "Missed"); }
+
+
+    // ---------- Marking is PIN-protected. Locked: she can look through cards but not mark anything. ----------
+    var gradingUnlocked = false;
+    var gradeLockTimer = null;
+    var AUTO_LOCK_MS = 3 * 60 * 1000;   // relock after 3 minutes without a mark
+    var pinState = null;
+
+    function applyGradeLock() {
+      document.body.classList.toggle("grade-locked", !gradingUnlocked);
+      var b = document.getElementById("lockToggleBtn");
+      b.textContent = gradingUnlocked ? "Lock marking" : "Unlock to mark";
+      b.className = "pill" + (gradingUnlocked ? " active" : "");
+    }
+    function touchGradeActivity() {
+      clearTimeout(gradeLockTimer);
+      if (gradingUnlocked) gradeLockTimer = setTimeout(lockGrading, AUTO_LOCK_MS);
+    }
+    function lockGrading() {
+      gradingUnlocked = false;
+      clearTimeout(gradeLockTimer);
+      applyGradeLock();
+    }
+    function unlockGrading() {
+      gradingUnlocked = true;
+      applyGradeLock();
+      touchGradeActivity();
+      showGradeToast("Marking unlocked");
+    }
+    function toggleGradeLock() {
+      if (gradingUnlocked) { lockGrading(); showGradeToast("Marking locked"); }
+      else requestUnlock(unlockGrading);
+    }
+    // Lock again whenever the screen turns off or the app is switched away from.
+    document.addEventListener("visibilitychange", function() { if (document.hidden) lockGrading(); });
+
+    function kidNext() { pickNextLetter(); }
+
+    function requestUnlock(cb) {
+      var stored = localStorage.getItem("ls_parent_pin");
+      pinState = { mode: stored ? "enter" : "create", first: "", cb: cb };
+      showPin("");
+    }
+    function showPin(err) {
+      var m = pinState.mode;
+      document.getElementById("pinTitle").textContent = m === "enter" ? "Parent PIN" : (m === "create" ? "Create a parent PIN" : "Confirm your PIN");
+      document.getElementById("pinMsg").textContent = m === "enter" ? "Enter your PIN to mark answers."
+        : (m === "create" ? "Choose 4 numbers. You'll use this to unlock marking." : "Enter the same 4 numbers again.");
+      document.getElementById("pinErr").textContent = err || "";
+      var input = document.getElementById("pinInput");
+      input.value = "";
+      document.getElementById("pinModal").classList.add("open");
+      setTimeout(function() { try { input.focus(); } catch (e) {} }, 50);
+    }
+    function pinCancel() {
+      pinState = null;
+      document.getElementById("pinModal").classList.remove("open");
+    }
+    function pinSubmit() {
+      if (!pinState) return;
+      var v = document.getElementById("pinInput").value;
+      if (!/^\d{4}$/.test(v)) { showPin("Enter 4 numbers."); return; }
+      if (pinState.mode === "enter") {
+        if (v === localStorage.getItem("ls_parent_pin")) {
+          var cb = pinState.cb;
+          pinCancel();
+          if (cb) cb();
+        } else {
+          showPin("That PIN is not right.");
+        }
+      } else if (pinState.mode === "create") {
+        pinState.first = v;
+        pinState.mode = "confirm";
+        showPin("");
+      } else {
+        if (v === pinState.first) {
+          localStorage.setItem("ls_parent_pin", v);
+          var cb2 = pinState.cb;
+          pinCancel();
+          if (cb2) cb2();
+        } else {
+          pinState.mode = "create";
+          pinState.first = "";
+          showPin("Those did not match. Try again.");
+        }
+      }
+    }
+    document.getElementById("pinInput").addEventListener("keydown", function(e) { if (e.key === "Enter") pinSubmit(); });
+
+    function runAct(act) {
+      if (!gradingUnlocked) { requestUnlock(unlockGrading); return; }
+      touchGradeActivity();
+      var p = act.split(":");
+      if (p[0] === "grade") gradeLetter(p[1]);
+      else if (p[0] === "test") answerTest(p[1] === "right");
+    }
+    function initActButtons() {
+      Array.prototype.forEach.call(document.querySelectorAll("[data-act]"), function(btn) {
+        btn.addEventListener("click", function() { runAct(btn.getAttribute("data-act")); });
+      });
+    }
+    function streakText() {
+      return (streakCount === 0 ? 0 : (streakCount % 10 === 0 ? 10 : streakCount % 10)) + " / 10";
+    }
+    function undoGrade() {
+      var g = gradeHistory.pop();
+      if (!g) return;
+      if (g.had) progressData.mastery[g.key] = g.prev; else delete progressData.mastery[g.key];
+      var log = progressData.daily_logs[g.day];
+      if (log) {
+        log.totalMs = Math.max(0, (log.totalMs || 0) - g.elapsed);
+        if (g.result === "got") log.right = Math.max(0, (log.right || 0) - 1);
+        else if (g.result === "maybe") log.maybe = Math.max(0, (log.maybe || 0) - 1);
+        else log.wrong = Math.max(0, (log.wrong || 0) - 1);
+      }
+      streakCount = g.prevStreak;
+      document.getElementById("streakDisplay").textContent = streakText();
+      saveProgress();
+      forcedItem = g.item;
+      pickNextLetter();
+      updateUndoBtn();
+      showGradeToast("Undid: " + gradeLabel(g.result) + " for " + g.display);
+    }
+    initActButtons();
+    applyGradeLock();
+    updateUndoBtn();
 
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 

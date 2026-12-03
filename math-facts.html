@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    // Kid lock: if a game is locked on this device, every page goes straight to it.
+    (function () {
+      try {
+        var locked = localStorage.getItem("ls_locked_game");
+        if (!locked) return;
+        var here = location.pathname.split("/").pop() || "index.html";
+        if (here === locked) { document.documentElement.classList.add("kid-locked"); return; }
+        location.replace(locked);
+      } catch (e) {}
+    })();
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>1st Grade Math Facts</title>
@@ -164,6 +176,14 @@
     }
     .action-btn.sprint { background: var(--primary); color: #fff; }
 
+
+    .lock-btn { display: none; position: fixed; top: 8px; right: 8px; width: 38px; height: 38px; border-radius: 50%; border: none; background: rgba(15,23,42,0.07); color: #94a3b8; z-index: 80; cursor: pointer; padding: 0; }
+    html.kid-locked .lock-btn { display: flex; align-items: center; justify-content: center; }
+    html.kid-locked .top-nav,
+    html.kid-locked .controls-bar,
+    html.kid-locked .bottom-bar { display: none !important; }
+    html.kid-locked .status-box { pointer-events: none; }
+    html.kid-locked body { padding-top: 52px; }
     .celebration-layer {
       position: fixed; inset: 0; pointer-events: none; z-index: 100;
       display: flex; align-items: center; justify-content: center;
@@ -227,8 +247,22 @@
     th, td { padding: 9px 6px; border-bottom: 1px solid var(--border); text-align: left; }
     th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
   </style>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#db2777" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Learning" />
+  <script>
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener("load", function() { navigator.serviceWorker.register("sw.js").catch(function() {}); });
+    }
+  </script>
 </head>
 <body>
+  <button class="lock-btn" onclick="unlockApp()" aria-label="Parent unlock">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+  </button>
   <div class="celebration-layer" id="celebrationLayer"></div>
 
   <div class="container">
@@ -923,6 +957,19 @@
 
     buildKeypad();
     pickNextFact();
+
+    // ---------- Kid lock: parent PIN to leave this game ----------
+    function unlockApp() {
+      var pin = localStorage.getItem("ls_parent_pin") || "";
+      var tried = prompt("Parent PIN to unlock:");
+      if (tried === null) return;
+      if (tried === pin) {
+        localStorage.removeItem("ls_locked_game");
+        location.href = "index.html";
+      } else {
+        alert("That PIN is not right.");
+      }
+    }
   </script>
 </body>
 </html>

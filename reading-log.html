@@ -99,6 +99,7 @@
       </a>
       <div style="font-weight:900;font-size:1.05rem;">Reading Log</div>
     </div>
+    <div id="syncStatus" style="font-size:0.8rem;font-weight:700;color:var(--muted);margin:-4px 2px 10px;"></div>
 
     <div class="card">
       <div class="label">Book Title</div>
@@ -168,6 +169,7 @@
       var d = new Date();
       return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     }
+    function live() { return entries.filter(function(e) { return !e.deleted; }); }
     function loadJSON(key, fallback) {
       try { var v = JSON.parse(localStorage.getItem(key) || "null"); return v === null ? fallback : v; } catch (e) { return fallback; }
     }
@@ -324,6 +326,7 @@
         entries.unshift(entry);
       }
       localStorage.setItem(LOG_KEY, JSON.stringify(entries));
+      pushEntries([entry]);
       toast(editingId ? "Entry updated" : "Saved to log");
       clearForm();
       renderLog();
@@ -365,10 +368,14 @@
     function deleteEntry(id) {
       var e = entries.filter(function(x) { return x.id === id; })[0];
       if (!e || !confirm('Delete "' + e.title + '" from the log?')) return;
-      entries = entries.filter(function(x) { return x.id !== id; });
+      // Keep a "deleted" marker instead of removing it, so the delete also reaches the other devices.
+      e.deleted = true;
+      e.savedAt = new Date().toISOString();
       localStorage.setItem(LOG_KEY, JSON.stringify(entries));
+      pushEntries([e]);
       if (editingId === id) clearForm();
       renderLog();
+      renderTitleList();
     }
 
     // ---- Display ----
@@ -385,7 +392,7 @@
     function renderLog() {
       var weekStart = dateDaysAgo(6);
       var weekMins = 0, weekCount = 0, allMins = 0;
-      entries.forEach(function(e) {
+      live().forEach(function(e) {
         allMins += e.minutes || 0;
         if (e.date >= weekStart) { weekMins += e.minutes || 0; weekCount += 1; }
       });
@@ -394,11 +401,12 @@
       document.getElementById("totalAllMins").textContent = allMins;
 
       var box = document.getElementById("entryList");
-      if (!entries.length) {
+      var shown = live();
+      if (!shown.length) {
         box.innerHTML = '<div style="text-align:center;color:var(--muted);font-weight:700;padding:14px;">Nothing logged yet.</div>';
         return;
       }
-      var sorted = entries.slice().sort(function(a, b) {
+      var sorted = shown.slice().sort(function(a, b) {
         return b.date === a.date ? (b.savedAt || "").localeCompare(a.savedAt || "") : b.date.localeCompare(a.date);
       });
       box.innerHTML = sorted.map(function(e) {
@@ -417,7 +425,7 @@
 
     function renderTitleList() {
       var seen = {}, html = "";
-      entries.forEach(function(e) {
+      live().forEach(function(e) {
         var k = e.title.toLowerCase();
         if (!seen[k]) { seen[k] = true; html += '<option value="' + escapeHtml(e.title) + '">'; }
       });
@@ -443,7 +451,7 @@
     }
     function copyLog(days) {
       var start = days ? dateDaysAgo(days - 1) : "";
-      var list = entries.filter(function(e) { return !start || e.date >= start; })
+      var list = live().filter(function(e) { return !start || e.date >= start; })
         .sort(function(a, b) { return a.date.localeCompare(b.date); });
       if (!list.length) { toast("Nothing to copy"); return; }
       copyText(list.map(entryText).join("\n"), "Copied " + list.length + " entries");
@@ -456,6 +464,82 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(function() { el.style.display = "none"; }, 1800);
     }
+
+    // ---- Cloud sync (Supabase). Uses the Family Code set on the home page; without one, entries stay on this device. ----
+    var SUPABASE_URL = "https://pumtkptjztjpmqntzrex.supabase.co";
+    var SUPABASE_KEY = "sb_publishable_lc7zRuRoptfWFULLvYEPbw_7aX0wgEW";
+    function familyCode() { return localStorage.getItem("ls_family_code") || ""; }
+    function sbHeaders(extra) {
+      var h = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
+      if (SUPABASE_KEY.indexOf("sb_") !== 0) h["Authorization"] = "Bearer " + SUPABASE_KEY;
+      var fc = familyCode();
+      if (fc && /^[\x21-\x7E]+$/.test(fc)) h["x-family-code"] = fc;
+      if (extra) Object.keys(extra).forEach(function(k) { h[k] = extra[k]; });
+      return h;
+    }
+    function setSyncStatus(msg, bad) {
+      var el = document.getElementById("syncStatus");
+      el.textContent = msg;
+      el.style.color = bad ? "#b91c1c" : "";
+    }
+    function stamp(e) { return Date.parse(e.savedAt) || 0; }
+    function toRow(e) {
+      return { id: e.id, family_code: familyCode(), title: e.title, reader_type: e.readerType, kids: e.kids || [],
+               minutes: e.minutes || 0, entry_date: e.date, notes: e.notes || "", deleted: !!e.deleted,
+               saved_at: e.savedAt || new Date().toISOString() };
+    }
+    function fromRow(r) {
+      return { id: r.id, title: r.title, readerType: r.reader_type, kids: Array.isArray(r.kids) ? r.kids : [],
+               minutes: r.minutes || 0, date: String(r.entry_date).slice(0, 10), notes: r.notes || "",
+               deleted: !!r.deleted, savedAt: r.saved_at };
+    }
+    function pushEntries(list) {
+      var fc = familyCode();
+      if (!fc || !list.length) return Promise.resolve();
+      return fetch(SUPABASE_URL + "/rest/v1/suite_reading_log", {
+        method: "POST",
+        headers: sbHeaders({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
+        body: JSON.stringify(list.map(toRow))
+      }).then(function(res) {
+        if (res.ok) { setSyncStatus("Synced with family " + fc); return; }
+        return res.text().then(function(t) {
+          setSyncStatus("Could not sync (" + res.status + "). Saved on this device.", true);
+        });
+      }).catch(function() { setSyncStatus("Offline. Saved on this device and will sync next time.", true); });
+    }
+    var syncing = false;
+    function syncLog() {
+      var fc = familyCode();
+      if (!fc) { setSyncStatus("Saved on this device only. Add a Family Code on the home page to sync."); return Promise.resolve(); }
+      if (syncing) return Promise.resolve();
+      syncing = true;
+      setSyncStatus("Syncing...");
+      return fetch(SUPABASE_URL + "/rest/v1/suite_reading_log?select=*&family_code=eq." + encodeURIComponent(fc), { headers: sbHeaders() })
+        .then(function(res) {
+          if (!res.ok) return res.text().then(function(t) { throw new Error(res.status + " " + String(t).slice(0, 120)); });
+          return res.json();
+        })
+        .then(function(rows) {
+          var local = {}, cloud = {}, merged = [], toPush = [];
+          entries.forEach(function(e) { local[e.id] = e; });
+          rows.forEach(function(r) { cloud[r.id] = fromRow(r); });
+          Object.keys(cloud).forEach(function(id) {
+            var c = cloud[id], l = local[id];
+            if (!l || stamp(c) > stamp(l)) merged.push(c);
+            else { merged.push(l); if (stamp(l) > stamp(c)) toPush.push(l); }
+          });
+          entries.forEach(function(l) { if (!cloud[l.id]) { merged.push(l); toPush.push(l); } });
+          entries = merged;
+          localStorage.setItem(LOG_KEY, JSON.stringify(entries));
+          renderLog();
+          renderTitleList();
+          return pushEntries(toPush).then(function() { if (!toPush.length) setSyncStatus("Synced with family " + fc); });
+        })
+        .catch(function(e) { setSyncStatus("Could not sync: " + e.message + ". Entries are safe on this device.", true); })
+        .then(function() { syncing = false; });
+    }
+    document.addEventListener("visibilitychange", function() { if (!document.hidden) syncLog(); });
+    window.addEventListener("online", syncLog);
 
     // ---- Init ----
     document.getElementById("dateInput").value = todayKey();
@@ -470,6 +554,7 @@
     if (timer.running) startTick();
     renderLog();
     renderTitleList();
+    syncLog();
   </script>
 </body>
 </html>

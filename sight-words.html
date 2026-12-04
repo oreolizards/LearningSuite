@@ -260,6 +260,15 @@
     .word-cell.infocus { outline: 3px solid var(--primary); outline-offset: -2px; }
     .word-cell.m3 { background: #fef3c7; border-color: var(--amber); }
     .word-cell.m12 { background: #fce7f3; border-color: #f9a8d4; }
+    .tricky { background: #fee2e2 !important; border-color: #ef4444 !important; }
+    .watch { background: #ffedd5 !important; border-color: #fb923c !important; }
+    .miss-badge { font-size: 0.68rem; font-weight: 800; color: #b91c1c; margin-top: 2px; line-height: 1.2; }
+    .watch .miss-badge { color: #c2410c; }
+    .tricky-box { background: #fff7f7; border: 1.5px solid #fecaca; border-radius: 12px; padding: 10px 12px; margin: 10px 0 4px; font-size: 0.85rem; }
+    .tricky-chip { display: inline-block; font-weight: 800; border-radius: 999px; padding: 3px 10px; margin: 0 6px 6px 0; font-size: 0.85rem; }
+    .tricky-chip.tricky { color: #991b1b; }
+    .tricky-chip.watch { color: #9a3412; }
+    .tricky-chip small { font-weight: 700; opacity: 0.8; margin-left: 4px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     th, td { padding: 9px 6px; border-bottom: 1px solid #e2e8f0; text-align: left; }
     th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
@@ -483,6 +492,7 @@
         <span style="font-size:0.85rem;color:var(--muted);font-weight:700;">3 Got-Its = Mastered (low-frequency review)</span>
         <button class="pill" style="background:#fee2e2;color:#b91c1c;border:none;" onclick="resetMastery()">Reset Active Stars</button>
       </div>
+      <div id="trickyBox"></div>
       <div class="mastery-grid" id="masteryGrid"></div>
     </div>
   </div>
@@ -517,6 +527,9 @@
     function sbHeaders(extra) {
       var h = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
       if (SUPABASE_KEY.indexOf("sb_") !== 0) h["Authorization"] = "Bearer " + SUPABASE_KEY;
+      // The family code rides along on every request. The database only lets a request see and change rows with this code.
+      var fc = localStorage.getItem("ls_family_code") || "";
+      if (fc && /^[\x21-\x7E]+$/.test(fc)) h["x-family-code"] = fc;
       if (extra) Object.keys(extra).forEach(function(k) { h[k] = extra[k]; });
       return h;
     }
@@ -622,6 +635,71 @@
     function saveSelectedLists() {
       localStorage.setItem("ls_selected_wordlists_" + activeKid, JSON.stringify(selectedListIds));
     }
+
+    // ---------- Tricky items: remember misses per item so the Mastery tab can highlight them ----------
+    // Kept inside each day's log (daily_logs[day].misses) so it saves and syncs with the existing database columns.
+    var TRICKY_DAYS = 21;
+    var trickyOnly = false;
+    function recordMiss(key, kind, day) {
+      day = day || todayKey();
+      var log = progressData.daily_logs[day];
+      if (!log) log = progressData.daily_logs[day] = { right: 0, maybe: 0, wrong: 0, totalMs: 0 };
+      if (!log.misses) log.misses = {};
+      var e = log.misses[key] || (log.misses[key] = { w: 0, m: 0, s: 0 });
+      e[kind] = (e[kind] || 0) + 1;
+    }
+    function removeMiss(key, kind, day) {
+      var log = progressData.daily_logs[day];
+      if (!log || !log.misses || !log.misses[key]) return;
+      var e = log.misses[key];
+      e[kind] = Math.max(0, (e[kind] || 0) - 1);
+      if (!e.w && !e.m && !e.s) delete log.misses[key];
+    }
+    function trickyInfo(key) {
+      var c = new Date();
+      c.setDate(c.getDate() - TRICKY_DAYS);
+      var cutoff = c.getFullYear() + "-" + String(c.getMonth() + 1).padStart(2, "0") + "-" + String(c.getDate()).padStart(2, "0");
+      var w = 0, m = 0, s = 0;
+      var logs = progressData.daily_logs || {};
+      Object.keys(logs).forEach(function(day) {
+        if (day < cutoff) return;
+        var e = (logs[day].misses || {})[key];
+        if (e) { w += e.w || 0; m += e.m || 0; s += e.s || 0; }
+      });
+      return { w: w, m: m, s: s, score: w * 2 + m + s };
+    }
+    // "tricky" = missed a lot lately, "watch" = a couple of slips. Mastered items are never flagged.
+    function trickyLevel(info, stars) {
+      if (stars >= 3) return "";
+      if (info.score >= 4) return "tricky";
+      if (info.score >= 2) return "watch";
+      return "";
+    }
+    function trickyBadge(info) {
+      var p = [];
+      if (info.w) p.push("missed " + info.w + "&times;");
+      if (info.m) p.push("unsure " + info.m + "&times;");
+      if (info.s) p.push("slow " + info.s + "&times;");
+      return p.join(" ");
+    }
+    function trickySort(a, b) { return b.info.score - a.info.score; }
+    function trickyBoxHtml(flagged, noun) {
+      var h = '<div class="tricky-box">';
+      if (!flagged.length) {
+        h += '<strong>Needs practice:</strong> nothing flagged yet. Misses from the last ' + TRICKY_DAYS + ' days will show up here as ' + noun + ' get practiced.';
+      } else {
+        h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
+          '<strong>Needs practice (' + flagged.length + ')</strong>' +
+          '<button class="pill' + (trickyOnly ? ' active' : '') + '" onclick="toggleTrickyOnly()">' + (trickyOnly ? 'Show all' : 'Show only these') + '</button></div>';
+        h += flagged.map(function(f) {
+          var t = trickyBadge(f.info);
+          return '<span class="tricky-chip ' + f.level + '" style="background:' + (f.level === "tricky" ? "#fecaca" : "#fed7aa") + ';">' + f.label + '<small>' + t + '</small></span>';
+        }).join("");
+        h += '<div style="margin-top:2px;color:var(--muted);font-size:0.78rem;font-weight:700;">Red = missed often lately. Orange = keep an eye on it. Based on the last ' + TRICKY_DAYS + ' days.</div>';
+      }
+      return h + '</div>';
+    }
+    function toggleTrickyOnly() { trickyOnly = !trickyOnly; openMasteryModal(); }
 
     function saveProgress() {
       localStorage.setItem(progressKey, JSON.stringify(progressData));
@@ -811,9 +889,11 @@
         if (streakCount % 10 === 0 && celebOn) triggerCelebration();
       } else if (result === "maybe") {
         progressData.daily_logs[day].maybe += 1;
+        recordMiss(key, "m", day);
       } else {
         progressData.mastery[key] = 0;
         progressData.daily_logs[day].wrong += 1;
+        recordMiss(key, "w", day);
       }
 
       var __lbl = gradeLabel(result);
@@ -1256,13 +1336,26 @@
       var grid = document.getElementById("masteryGrid");
       var inFocus = {};
       getFocusWords(words).forEach(function(w) { inFocus[w.toLowerCase()] = true; });
-      grid.innerHTML = words.map(function(w) {
-        var s = progressData.mastery[w.toLowerCase()] || 0;
+      var rows = words.map(function(w) {
+        var key = w.toLowerCase();
+        var s = progressData.mastery[key] || 0;
+        var info = trickyInfo(key);
+        return { w: w, key: key, s: s, info: info, level: trickyLevel(info, s) };
+      });
+      var flagged = rows.filter(function(r) { return r.level; }).sort(trickySort);
+      document.getElementById("trickyBox").innerHTML = trickyBoxHtml(flagged.map(function(r) {
+        return { label: escapeHtml(r.w), info: r.info, level: r.level };
+      }), "words");
+      var list = trickyOnly ? flagged : rows;
+      grid.innerHTML = list.map(function(r) {
+        var s = r.s;
         var cls = s >= 3 ? "word-cell m3" : (s > 0 ? "word-cell m12" : "word-cell");
-        if (focusSize > 0 && inFocus[w.toLowerCase()]) cls += " infocus";
+        if (focusSize > 0 && inFocus[r.key]) cls += " infocus";
+        if (r.level) cls += " " + r.level;
         var starsTxt = "";
         for (var i = 0; i < 3; i++) starsTxt += (i < s ? "*" : "-");
-        return '<div class="' + cls + '"><div>' + escapeHtml(w) + '</div><div style="color:#d97706;font-size:0.8rem;">' + starsTxt + '</div></div>';
+        var badge = r.level ? '<div class="miss-badge">' + trickyBadge(r.info) + '</div>' : "";
+        return '<div class="' + cls + '"><div>' + escapeHtml(r.w) + '</div><div style="color:#d97706;font-size:0.8rem;">' + starsTxt + '</div>' + badge + '</div>';
       }).join("");
     }
 
@@ -1385,6 +1478,8 @@
     function finishTest() {
       var right = [], missed = [];
       test.items.forEach(function(it, i) { (test.answers[i] ? right : missed).push(it); });
+      missed.forEach(function(it) { recordMiss(String(it).toLowerCase(), "w"); });
+      if (missed.length) saveProgress();
       var label = testLabel() + (test.retest ? " (retest)" : "");
       lastResult = { date: todayKey(), label: label, total: test.items.length, correct: right.length,
                      missedItems: missed, missed: missed.map(fmtTestItem), right: right.map(fmtTestItem) };
@@ -1587,6 +1682,8 @@
         else if (g.result === "maybe") log.maybe = Math.max(0, (log.maybe || 0) - 1);
         else log.wrong = Math.max(0, (log.wrong || 0) - 1);
       }
+      if (g.result === "maybe") removeMiss(g.key, "m", g.day);
+      else if (g.result !== "got") removeMiss(g.key, "w", g.day);
       streakCount = g.prevStreak;
       document.getElementById("streakDisplay").textContent = streakText();
       saveProgress();

@@ -252,6 +252,15 @@
     }
     .fact-cell.m3 { background: #fef3c7; border-color: var(--amber); }
     .fact-cell.m12 { background: #eef2ff; border-color: #a5b4fc; }
+    .tricky { background: #fee2e2 !important; border-color: #ef4444 !important; }
+    .watch { background: #ffedd5 !important; border-color: #fb923c !important; }
+    .miss-badge { font-size: 0.68rem; font-weight: 800; color: #b91c1c; margin-top: 2px; line-height: 1.2; }
+    .watch .miss-badge { color: #c2410c; }
+    .tricky-box { background: #fff7f7; border: 1.5px solid #fecaca; border-radius: 12px; padding: 10px 12px; margin: 10px 0 4px; font-size: 0.85rem; }
+    .tricky-chip { display: inline-block; font-weight: 800; border-radius: 999px; padding: 3px 10px; margin: 0 6px 6px 0; font-size: 0.85rem; }
+    .tricky-chip.tricky { color: #991b1b; }
+    .tricky-chip.watch { color: #9a3412; }
+    .tricky-chip small { font-weight: 700; opacity: 0.8; margin-left: 4px; }
     .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
     .preset-btn {
       padding: 12px; border-radius: 12px; border: 2px solid var(--border);
@@ -411,6 +420,7 @@
         </div>
         <button class="pill" style="background:#fee2e2;color:#b91c1c;" onclick="resetMastery()">Reset Stars</button>
       </div>
+      <div id="trickyBox"></div>
       <div class="mastery-grid" id="masteryGrid"></div>
     </div>
   </div>
@@ -446,6 +456,9 @@
     function sbHeaders(extra) {
       var h = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
       if (SUPABASE_KEY.indexOf("sb_") !== 0) h["Authorization"] = "Bearer " + SUPABASE_KEY;
+      // The family code rides along on every request. The database only lets a request see and change rows with this code.
+      var fc = localStorage.getItem("ls_family_code") || "";
+      if (fc && /^[\x21-\x7E]+$/.test(fc)) h["x-family-code"] = fc;
       if (extra) Object.keys(extra).forEach(function(k) { h[k] = extra[k]; });
       return h;
     }
@@ -515,6 +528,72 @@
       return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     }
 
+    // ---------- Tricky items: remember misses per item so the Mastery tab can highlight them ----------
+    // Kept inside each day's log (daily_logs[day].misses) so it saves and syncs with the existing database columns.
+    var TRICKY_DAYS = 21;
+    var trickyOnly = false;
+    function recordMiss(key, kind, day) {
+      day = day || todayKey();
+      var log = progressData.daily_logs[day];
+      if (!log) log = progressData.daily_logs[day] = { right: 0, maybe: 0, wrong: 0, totalMs: 0 };
+      if (!log.misses) log.misses = {};
+      var e = log.misses[key] || (log.misses[key] = { w: 0, m: 0, s: 0 });
+      e[kind] = (e[kind] || 0) + 1;
+    }
+    function removeMiss(key, kind, day) {
+      var log = progressData.daily_logs[day];
+      if (!log || !log.misses || !log.misses[key]) return;
+      var e = log.misses[key];
+      e[kind] = Math.max(0, (e[kind] || 0) - 1);
+      if (!e.w && !e.m && !e.s) delete log.misses[key];
+    }
+    function trickyInfo(key) {
+      var c = new Date();
+      c.setDate(c.getDate() - TRICKY_DAYS);
+      var cutoff = c.getFullYear() + "-" + String(c.getMonth() + 1).padStart(2, "0") + "-" + String(c.getDate()).padStart(2, "0");
+      var w = 0, m = 0, s = 0;
+      var logs = progressData.daily_logs || {};
+      Object.keys(logs).forEach(function(day) {
+        if (day < cutoff) return;
+        var e = (logs[day].misses || {})[key];
+        if (e) { w += e.w || 0; m += e.m || 0; s += e.s || 0; }
+      });
+      return { w: w, m: m, s: s, score: w * 2 + m + s };
+    }
+    // "tricky" = missed a lot lately, "watch" = a couple of slips. Mastered items are never flagged.
+    function trickyLevel(info, stars) {
+      if (stars >= 3) return "";
+      if (info.score >= 4) return "tricky";
+      if (info.score >= 2) return "watch";
+      return "";
+    }
+    function trickyBadge(info) {
+      var p = [];
+      if (info.w) p.push("missed " + info.w + "&times;");
+      if (info.m) p.push("unsure " + info.m + "&times;");
+      if (info.s) p.push("slow " + info.s + "&times;");
+      return p.join(" ");
+    }
+    function trickySort(a, b) { return b.info.score - a.info.score; }
+    function trickyBoxHtml(flagged, noun) {
+      var h = '<div class="tricky-box">';
+      if (!flagged.length) {
+        h += '<strong>Needs practice:</strong> nothing flagged yet. Misses from the last ' + TRICKY_DAYS + ' days will show up here as ' + noun + ' get practiced.';
+      } else {
+        h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
+          '<strong>Needs practice (' + flagged.length + ')</strong>' +
+          '<button class="pill' + (trickyOnly ? ' active' : '') + '" onclick="toggleTrickyOnly()">' + (trickyOnly ? 'Show all' : 'Show only these') + '</button></div>';
+        h += flagged.map(function(f) {
+          var t = trickyBadge(f.info);
+          return '<span class="tricky-chip ' + f.level + '" style="background:' + (f.level === "tricky" ? "#fecaca" : "#fed7aa") + ';">' + f.label + '<small>' + t + '</small></span>';
+        }).join("");
+        h += '<div style="margin-top:2px;color:var(--muted);font-size:0.78rem;font-weight:700;">Red = missed often lately. Orange = keep an eye on it. Based on the last ' + TRICKY_DAYS + ' days.</div>';
+      }
+      return h + '</div>';
+    }
+    function toggleTrickyOnly() { trickyOnly = !trickyOnly; renderMasteryGrid(masteryFilter); }
+
+    var masteryFilter = "all";
     function saveProgress() {
       localStorage.setItem(progressKey, JSON.stringify(progressData));
       if (cloudOn) {
@@ -726,6 +805,7 @@
           fb.textContent = "Awesome! Fast answer (" + (elapsed / 1000).toFixed(1) + "s) +1 Star!";
           fb.className = "feedback-msg good";
         } else if (!hadMistakeOnCurrent) {
+          recordMiss(currentFact.id, "s");
           fb.textContent = "Correct (" + (elapsed / 1000).toFixed(1) + "s)! Try under 6s for a star.";
           fb.className = "feedback-msg good";
         } else {
@@ -754,6 +834,7 @@
           pickNextFact();
         }, 550);
       } else {
+        if (!hadMistakeOnCurrent) recordMiss(currentFact.id, "w");
         hadMistakeOnCurrent = true;
         progressData.mastery[currentFact.id] = 0;
         logAttempt(false, elapsed);
@@ -935,18 +1016,31 @@
     }
 
     function renderMasteryGrid(filter) {
+      masteryFilter = filter;
       document.getElementById("mFilterAll").className = "pill" + (filter === "all" ? " active" : "");
       document.getElementById("mFilterAdd").className = "pill" + (filter === "add" ? " active" : "");
       document.getElementById("mFilterSub").className = "pill" + (filter === "sub" ? " active" : "");
 
-      var facts = buildAllFacts(cfg.maxNum, filter);
+      var facts = buildAllFacts(cfg.maxNum, filter === "all" ? "mix" : filter);
       var grid = document.getElementById("masteryGrid");
-      grid.innerHTML = facts.map(function(f) {
+      var rows = facts.map(function(f) {
         var s = progressData.mastery[f.id] || 0;
+        var info = trickyInfo(f.id);
+        return { f: f, s: s, info: info, level: trickyLevel(info, s) };
+      });
+      var flagged = rows.filter(function(r) { return r.level; }).sort(trickySort);
+      document.getElementById("trickyBox").innerHTML = trickyBoxHtml(flagged.map(function(r) {
+        return { label: r.f.a + " " + r.f.op + " " + r.f.b, info: r.info, level: r.level };
+      }), "facts");
+      var list = trickyOnly ? flagged : rows;
+      grid.innerHTML = list.map(function(r) {
+        var s = r.s, f = r.f;
         var cls = s >= 3 ? "fact-cell m3" : (s > 0 ? "fact-cell m12" : "fact-cell");
+        if (r.level) cls += " " + r.level;
         var starsTxt = "";
         for (var i = 0; i < 3; i++) starsTxt += (i < s ? "*" : "-");
-        return '<div class="' + cls + '"><div>' + f.a + ' ' + f.op + ' ' + f.b + '</div><div style="color:#d97706;font-size:0.8rem;">' + starsTxt + '</div></div>';
+        var badge = r.level ? '<div class="miss-badge">' + trickyBadge(r.info) + '</div>' : "";
+        return '<div class="' + cls + '"><div>' + f.a + ' ' + f.op + ' ' + f.b + '</div><div style="color:#d97706;font-size:0.8rem;">' + starsTxt + '</div>' + badge + '</div>';
       }).join("");
     }
 

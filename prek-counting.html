@@ -397,14 +397,11 @@
       return h;
     }
 
-    // Remember the last cloud problem so the home page can show it.
+    // Remember that the last save did not reach the cloud so the home page can say so.
     function reportSync(res) {
       try {
         if (res && res.ok) { localStorage.removeItem("ls_sync_error"); return; }
-        if (!res) { localStorage.setItem("ls_sync_error", "Network error (could not reach the database)"); return; }
-        res.text().then(function(t) {
-          localStorage.setItem("ls_sync_error", res.status + ": " + String(t).slice(0, 200));
-        });
+        localStorage.setItem("ls_sync_error", "Can't reach the cloud right now. Progress is saved on this device.");
       } catch (e) {}
     }
 

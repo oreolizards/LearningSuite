@@ -501,10 +501,8 @@
         headers: sbHeaders({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
         body: JSON.stringify(list.map(toRow))
       }).then(function(res) {
-        if (res.ok) { setSyncStatus("Synced with family " + fc); return; }
-        return res.text().then(function(t) {
-          setSyncStatus("Could not sync (" + res.status + "). Saved on this device.", true);
-        });
+        if (res.ok) setSyncStatus("Synced with family " + fc);
+        else setSyncStatus("Couldn't sync right now. Saved on this device.", true);
       }).catch(function() { setSyncStatus("Offline. Saved on this device and will sync next time.", true); });
     }
     var syncing = false;
@@ -516,7 +514,7 @@
       setSyncStatus("Syncing...");
       return fetch(SUPABASE_URL + "/rest/v1/suite_reading_log?select=*&family_code=eq." + encodeURIComponent(fc), { headers: sbHeaders() })
         .then(function(res) {
-          if (!res.ok) return res.text().then(function(t) { throw new Error(res.status + " " + String(t).slice(0, 120)); });
+          if (!res.ok) throw new Error("sync failed");
           return res.json();
         })
         .then(function(rows) {
@@ -535,7 +533,7 @@
           renderTitleList();
           return pushEntries(toPush).then(function() { if (!toPush.length) setSyncStatus("Synced with family " + fc); });
         })
-        .catch(function(e) { setSyncStatus("Could not sync: " + e.message + ". Entries are safe on this device.", true); })
+        .catch(function() { setSyncStatus("Couldn't sync right now. Entries are safe on this device.", true); })
         .then(function() { syncing = false; });
     }
     document.addEventListener("visibilitychange", function() { if (!document.hidden) syncLog(); });

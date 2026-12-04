@@ -319,10 +319,9 @@
         <div id="qrBox" style="display:none;text-align:center;margin-top:10px;"></div>
         <div style="font-size:0.8rem;color:var(--muted);line-height:1.4;margin-top:8px;">On a new tablet, open the setup link or scan the QR code instead of typing the code. Anyone who has the link or QR code can join your family, so only share it with your own devices.</div>
       </div>
-      <div id="testResult" style="font-size:0.85rem;line-height:1.5;margin-bottom:10px;white-space:pre-wrap;"></div>
+      <div id="codeMessage" style="font-size:0.85rem;line-height:1.5;margin-bottom:10px;white-space:pre-wrap;"></div>
       <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
         <button class="btn btn-secondary" onclick="makeSecureCode()">Make Me a Code</button>
-        <button class="btn btn-secondary" onclick="testCloud()">Test Connection</button>
         <button class="btn btn-secondary" onclick="clearFamilyCode()">Use Local Only</button>
         <button class="btn btn-primary" onclick="saveFamilyCode()">Save &amp; Sync</button>
       </div>
@@ -454,7 +453,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var syncErr = localStorage.getItem("ls_sync_error");
         if (syncErr) {
           dot.className = "dot offline";
-          statusText.textContent = "Cloud problem: " + syncErr;
+          statusText.textContent = syncErr;
         } else {
           statusText.textContent = guest ? "Guest play stays on this device" : "Family code set (cloud saving on)";
         }
@@ -483,7 +482,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     function openFamilyModal() {
       document.getElementById("familyCodeInput").value = state.familyCode;
-      document.getElementById("testResult").textContent = "";
+      document.getElementById("codeMessage").textContent = "";
       refreshCodeTools();
       document.getElementById("familyModal").classList.add("open");
     }
@@ -494,7 +493,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     function saveFamilyCode() {
       var code = document.getElementById("familyCodeInput").value.trim().toUpperCase();
-      var msg = document.getElementById("testResult");
+      var msg = document.getElementById("codeMessage");
       if (code && !/^[A-Z0-9_-]+$/.test(code)) {
         msg.textContent = "Use only letters, numbers, - and _ in the Family Code (no spaces).";
         return;
@@ -507,45 +506,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (code) pullFromCloud();
     }
 
-    function testCloud() {
-      var out = document.getElementById("testResult");
-      var code = (document.getElementById("familyCodeInput").value.trim().toUpperCase()) || state.familyCode || "TESTCODE";
-      var lines = [];
-      function show() { out.textContent = lines.join("\n"); }
-      function step(label, p) {
-        return p.then(function(res) {
-          if (res.ok) { lines.push("OK   " + label); show(); return true; }
-          return res.text().then(function(t) {
-            lines.push("FAIL " + label + " -> " + res.status + " " + String(t).slice(0, 160)); show(); return false;
-          });
-        }, function(e) {
-          lines.push("FAIL " + label + " -> could not reach database (" + (e && e.message) + ")"); show(); return false;
-        });
-      }
-      lines.push("Testing..."); show();
-      var testId = code + "__connection_test";
-      var codeHdr = { "x-family-code": code };
-      step("Read from suite_progress", fetch(SUPABASE_URL + "/rest/v1/suite_progress?limit=1", { headers: sbHeaders(codeHdr) }))
-        .then(function() {
-          return step("Write a test row", fetch(SUPABASE_URL + "/rest/v1/suite_progress", {
-            method: "POST",
-            headers: sbHeaders({ "Prefer": "resolution=merge-duplicates", "x-family-code": code }),
-            body: JSON.stringify({ id: testId, family_code: code, kid_name: "__test__", app_type: "profile", mastery: {}, daily_logs: {}, updated_at: new Date().toISOString() })
-          }));
-        })
-        .then(function() {
-          return step("Delete the test row", fetch(SUPABASE_URL + "/rest/v1/suite_progress?id=eq." + encodeURIComponent(testId), {
-            method: "DELETE", headers: sbHeaders(codeHdr)
-          }));
-        })
-        .then(function() {
-          return step("Read from suite_reading_log", fetch(SUPABASE_URL + "/rest/v1/suite_reading_log?limit=1", { headers: sbHeaders(codeHdr) }));
-        })
-        .then(function() {
-          return step("Read from suite_lists", fetch(SUPABASE_URL + "/rest/v1/suite_lists?limit=1", { headers: sbHeaders(codeHdr) }));
-        });
-    }
-
     // Easy-to-say codes: three random words and a number, e.g. PURPLE-OTTER-LAMP-42.
     var CODE_WORDS = "OTTER PANDA KOALA ZEBRA TIGER LION BEAR FOX WOLF DEER MOOSE CAMEL HORSE SHEEP GOAT DUCK GOOSE SWAN EAGLE OWL ROBIN FINCH PARROT CROW FROG TOAD SNAKE GECKO TURTLE WHALE SHARK SEAL CRAB SQUID SNAIL BEE ANT MOTH MOUSE RABBIT BUNNY KITTEN PUPPY PONY LAMB LLAMA LEMUR SLOTH BISON HIPPO RHINO MONKEY RED BLUE GREEN PINK GOLD SILVER PURPLE ORANGE YELLOW BROWN BLACK WHITE GRAY TEAL MINT PEACH LEMON LIME PLUM RUBY AMBER CORAL IVORY NAVY ROSE APPLE GRAPE MANGO MELON PEAR BERRY CHERRY BANANA BREAD TOAST COOKIE CAKE PIE PIZZA PASTA TACO BAGEL HONEY JELLY CANDY COCOA WAFFLE MUFFIN CEREAL CARROT PEAS CORN BEAN OLIVE ONION PEANUT NACHO SALSA SOUP RICE MILK JUICE TEA SUN MOON STAR CLOUD RAIN SNOW WIND STORM RIVER LAKE OCEAN BEACH SAND HILL ROCK FOREST TREE LEAF GRASS DAISY TULIP MAPLE CEDAR PINE FERN BLOOM MEADOW POND CREEK ISLAND DESERT CANYON VALLEY COMET LAMP CHAIR TABLE CLOCK BELL DRUM FLUTE PIANO GUITAR KITE BALL BLOCK BOAT TRAIN TRUCK PLANE WAGON BIKE WHEEL TENT FLAG CROWN KEY DOOR HOUSE BARN BRIDGE CASTLE TOWER ROBOT MAGNET BUTTON RIBBON PENCIL CRAYON PAPER BOOK STORY PUZZLE MARBLE CANDLE MITTEN SOCK HAT BOOT SCARF CAPE SHELL PEARL JEWEL COIN HAPPY JOLLY MERRY SUNNY BRAVE QUICK SWIFT GENTLE SILLY FUNNY LUCKY SHINY BRIGHT COZY FUZZY TINY GIANT MIGHTY CALM PROUD KIND WISE SWEET SNOWY WINDY PEBBLE CACTUS LILAC WILLOW PETAL GARDEN WINDOW PILLOW BASKET BUCKET JACKET ZIPPER ROCKET PLANET GALAXY SPOON PLATE BOWL STOVE OVEN SWING SLIDE PUDDLE BUBBLE SPROUT TOMATO POTATO RADISH PEPPER GINGER FUDGE".split(" ");
     function makeSecureCode() {
@@ -553,7 +513,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       (window.crypto || window.msCrypto).getRandomValues(buf);
       var out = [0, 1, 2].map(function(i) { return CODE_WORDS[buf[i] % CODE_WORDS.length]; }).join("-") + "-" + (10 + (buf[3] % 90));
       document.getElementById("familyCodeInput").value = out;
-      document.getElementById("testResult").textContent = "New code: " + out + "\nTap Save & Sync to use it. You can set up other devices with the setup link or QR code afterward.";
+      document.getElementById("codeMessage").textContent = "New code: " + out + "\nTap Save & Sync to use it. You can set up other devices with the setup link or QR code afterward.";
     }
 
     // ---------- Code tools: show it, copy a setup link, or show a QR code ----------
@@ -567,7 +527,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       document.getElementById("qrBtn").textContent = "Show QR code";
     }
     function copySetupLink() {
-      var text = setupLink(), out = document.getElementById("testResult");
+      var text = setupLink(), out = document.getElementById("codeMessage");
       function done() { out.textContent = "Setup link copied. Open it on another device to join this family."; }
       function fallback() {
         var ta = document.createElement("textarea");
@@ -632,19 +592,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
     function reportSync(res) {
       if (res && res.ok) { localStorage.removeItem("ls_sync_error"); return Promise.resolve(); }
-      if (!res) { localStorage.setItem("ls_sync_error", "Network error (could not reach the database)"); return Promise.resolve(); }
-      return res.text().then(function(t) {
-        localStorage.setItem("ls_sync_error", res.status + ": " + String(t).slice(0, 200));
-      });
+      localStorage.setItem("ls_sync_error", "Can't reach the cloud right now. Progress is saved on this device.");
+      return Promise.resolve();
     }
 
     function sbFetch(path) {
       return fetch(SUPABASE_URL + "/rest/v1/" + path, { headers: sbHeaders() })
         .then(function(res) {
           if (!res.ok) {
-            return res.text().then(function(t) {
-              throw new Error(res.status + ": " + String(t).slice(0, 200));
-            });
+            throw new Error("sync failed");
           }
           return res.text();
         }).then(function(text) {
@@ -726,11 +682,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           saveState();
           renderKids();
         })
-        .catch(function(err) {
-          var msg = (err && err.message && err.message !== "Failed to fetch") ? err.message : "Network error (could not reach the database)";
-          localStorage.setItem("ls_sync_error", msg);
+        .catch(function() {
+          localStorage.setItem("ls_sync_error", "Can't reach the cloud right now. Progress is saved on this device.");
           document.getElementById("syncDot").className = "dot offline";
-          document.getElementById("cloudStatusText").textContent = "Cloud problem: " + msg;
+          document.getElementById("cloudStatusText").textContent = "Can't reach the cloud right now. Progress is saved on this device.";
         });
     }
 

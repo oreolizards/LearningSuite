@@ -391,10 +391,7 @@
     function reportSync(res) {
       try {
         if (res && res.ok) { localStorage.removeItem("ls_sync_error"); return; }
-        if (!res) { localStorage.setItem("ls_sync_error", "Network error (could not reach the database)"); return; }
-        res.text().then(function(t) {
-          localStorage.setItem("ls_sync_error", res.status + ": " + String(t).slice(0, 200));
-        });
+        localStorage.setItem("ls_sync_error", "Can't reach the cloud right now. Progress is saved on this device.");
       } catch (e) {}
     }
 

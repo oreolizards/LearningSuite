@@ -204,7 +204,7 @@
     </div>
 
     <div class="controls-bar">
-      <div class="ctl-label">What are we practicing?</div>
+      <div class="ctl-label">What are we practicing? <span style="text-transform:none;font-weight:700;">(tap more than one to mix them)</span></div>
       <div class="mode-grid" id="modeGrid"></div>
       <div class="row">
         <div>
@@ -426,8 +426,14 @@
     // Easiest-first order: letters in her name and common early letters can be edited here later.
     var EASY_ORDER = "AMSTPIOCNBHRFDLGEUKJWVYZXQ".split("");
 
-    var modeId = localStorage.getItem("ls_alpha_mode_" + activeKid) || "upper";
-    if (!MODES.some(function(m) { return m.id === modeId; })) modeId = "upper";
+    // Several practice types can be switched on at once (e.g. Capitals + Lowercase). Each card is one letter in one type.
+    var selModes = [];
+    try { selModes = JSON.parse(localStorage.getItem("ls_alpha_modes_" + activeKid) || "[]") || []; } catch (e) { selModes = []; }
+    if (!selModes.length) selModes = [localStorage.getItem("ls_alpha_mode_" + activeKid) || "upper"];   // older single choice
+    selModes = MODES.map(function(m) { return m.id; }).filter(function(id) { return selModes.indexOf(id) !== -1; });
+    if (!selModes.length) selModes = ["upper"];
+    var modeId = selModes[0];        // the type of the card on screen right now
+    var viewMode = selModes[0];      // the type shown in the Mastery map
     var orderMode = localStorage.getItem("ls_alpha_order_" + activeKid) || "az";   // "az" or "easy"
     var FOCUS_OPTIONS = [5, 10, 26];
     var focusSize = parseInt(localStorage.getItem("ls_alpha_focus_" + activeKid), 10);
@@ -460,7 +466,7 @@
 
     function focusLetters() {
       var all = orderedLetters();
-      var unmastered = all.filter(function(l) { return starsFor(l, modeId) < 3; });
+      var unmastered = all.filter(function(l) { return selModes.some(function(m) { return starsFor(l, m) < 3; }); });
       return focusSize > 0 && focusSize < 26 ? unmastered.slice(0, focusSize) : unmastered;
     }
 
@@ -548,26 +554,39 @@
       }
     }
 
-    function renderModeButtons(containerId, onPick) {
+    function renderModeButtons(containerId, onPick, isActive) {
       var box = document.getElementById(containerId);
       box.innerHTML = "";
       MODES.forEach(function(m) {
         var b = document.createElement("button");
-        b.className = "mode-btn" + (m.id === modeId ? " active" : "");
+        b.className = "mode-btn" + (isActive(m.id) ? " active" : "");
         b.textContent = m.short;
         b.onclick = function() { onPick(m.id); };
         box.appendChild(b);
       });
     }
 
-    function setMode(id) {
+    // Top buttons: tap to turn a type on or off. At least one stays on.
+    function toggleMode(id) {
+      var i = selModes.indexOf(id);
+      if (i === -1) selModes.push(id);
+      else if (selModes.length > 1) selModes.splice(i, 1);
+      else return;
+      selModes = MODES.map(function(m) { return m.id; }).filter(function(x) { return selModes.indexOf(x) !== -1; });
       gradeHistory = [];
       if (typeof updateUndoBtn === "function") updateUndoBtn();
-      modeId = id;
-      localStorage.setItem("ls_alpha_mode_" + activeKid, id);
+      localStorage.setItem("ls_alpha_modes_" + activeKid, JSON.stringify(selModes));
+      if (selModes.indexOf(viewMode) === -1) viewMode = selModes[0];
+      testModes = selModes.slice();
       renderControls();
       pickNextLetter();
       if (document.getElementById("masteryModal").classList.contains("open")) openMasteryModal();
+    }
+
+    // Mastery map: look at one type at a time.
+    function setViewMode(id) {
+      viewMode = id;
+      openMasteryModal();
     }
 
     function renderFocusPills() {
@@ -588,7 +607,7 @@
     }
 
     function renderControls() {
-      renderModeButtons("modeGrid", setMode);
+      renderModeButtons("modeGrid", toggleMode, function(id) { return selModes.indexOf(id) !== -1; });
       renderFocusPills();
       var ob = document.getElementById("orderBtn");
       ob.textContent = "Order: " + (orderMode === "easy" ? "Easy first" : "A-Z");
@@ -604,23 +623,38 @@
 
     function pickNextLetter() {
       var all = orderedLetters();
-      var mastered = all.filter(function(l) { return starsFor(l, modeId) >= 3; });
-      document.getElementById("masteryCountDisplay").textContent = mastered.length + " / 26";
+      var allPairs = [], masteredPairs = [];
+      all.forEach(function(l) {
+        selModes.forEach(function(m) {
+          var p = { l: l, m: m };
+          allPairs.push(p);
+          if (starsFor(l, m) >= 3) masteredPairs.push(p);
+        });
+      });
+      document.getElementById("masteryCountDisplay").textContent = masteredPairs.length + " / " + allPairs.length;
 
       var focus = focusLetters();
       document.getElementById("poolDisplay").textContent = focus.length + " of 26";
+      var inFocusSet = {};
+      focus.forEach(function(l) { inFocusSet[l] = true; });
+      var focusPairs = allPairs.filter(function(p) { return inFocusSet[p.l] && starsFor(p.l, p.m) < 3; });
 
-      var pool = focus;
-      // Once everything in the window is mastered (or now and then), mix in review of mastered letters.
-      if (focus.length === 0 || (mastered.length > 0 && Math.random() < 0.12)) {
-        pool = mastered.length ? mastered : all;
+      var pool = focusPairs;
+      // Once everything in the window is mastered (or now and then), mix in review of mastered cards.
+      if (focusPairs.length === 0 || (masteredPairs.length > 0 && Math.random() < 0.12)) {
+        pool = masteredPairs.length ? masteredPairs : allPairs;
       }
       var next = pool[Math.floor(Math.random() * pool.length)];
-      if (currentLetter && pool.length > 1 && next === currentLetter) {
+      if (pool.length > 1 && next.l === currentLetter && next.m === modeId) {
         next = pool[(pool.indexOf(next) + 1) % pool.length];
       }
-      currentLetter = forcedItem || next;
-      forcedItem = null;
+      if (forcedItem) {
+        next = { l: forcedItem, m: forcedMode || next.m };
+        forcedItem = null;
+        forcedMode = null;
+      }
+      currentLetter = next.l;
+      modeId = next.m;
       letterStart = Date.now();
       renderLetter();
     }
@@ -650,7 +684,7 @@
       progressData.daily_logs[day].totalMs += elapsed;
 
       var cur = progressData.mastery[key] || 0;
-      gradeHistory.push({ item: currentLetter, display: displayFor(currentLetter, modeId), key: key,
+      gradeHistory.push({ item: currentLetter, mode: modeId, display: displayFor(currentLetter, modeId), key: key,
         had: Object.prototype.hasOwnProperty.call(progressData.mastery, key), prev: progressData.mastery[key],
         result: result, day: day, elapsed: elapsed, prevStreak: streakCount });
       if (gradeHistory.length > 20) gradeHistory.shift();
@@ -693,17 +727,17 @@
     }
 
     function openMasteryModal() {
-      var m = modeById(modeId);
+      var m = modeById(viewMode);
       document.getElementById("masteryModalTitle").textContent = kidName + ": " + m.label;
       document.getElementById("masteryModal").classList.add("open");
-      renderModeButtons("masteryModeGrid", setMode);
+      renderModeButtons("masteryModeGrid", setViewMode, function(id) { return id === viewMode; });
       var inFocus = {};
       focusLetters().forEach(function(l) { inFocus[l] = true; });
       var grid = document.getElementById("masteryGrid");
-      function shownFor(l) { return modeId === "lower" ? l.toLowerCase() : (modeId === "write" ? l + l.toLowerCase() : l); }
+      function shownFor(l) { return viewMode === "lower" ? l.toLowerCase() : (viewMode === "write" ? l + l.toLowerCase() : l); }
       var rows = orderedLetters().map(function(l) {
-        var s = starsFor(l, modeId);
-        var info = trickyInfo(keyFor(l, modeId));
+        var s = starsFor(l, viewMode);
+        var info = trickyInfo(keyFor(l, viewMode));
         return { l: l, s: s, info: info, level: trickyLevel(info, s) };
       });
       var flagged = rows.filter(function(r) { return r.level; }).sort(trickySort);
@@ -724,9 +758,9 @@
     }
 
     function resetMastery() {
-      var m = modeById(modeId);
+      var m = modeById(viewMode);
       if (confirm("Reset all stars for " + m.label + "?")) {
-        LETTERS.forEach(function(l) { delete progressData.mastery[keyFor(l, modeId)]; });
+        LETTERS.forEach(function(l) { delete progressData.mastery[keyFor(l, viewMode)]; });
         saveProgress();
         openMasteryModal();
         pickNextLetter();
@@ -841,7 +875,7 @@
     function finishTest() {
       var right = [], missed = [];
       test.items.forEach(function(it, i) { (test.answers[i] ? right : missed).push(it); });
-      missed.forEach(function(it) { recordMiss(keyFor(it, testModeId), "w"); });
+      missed.forEach(function(it) { recordMiss(keyFor(it.l, it.m), "w"); });
       if (missed.length) saveProgress();
       var label = testLabel() + (test.retest ? " (retest)" : "");
       lastResult = { date: todayKey(), label: label, total: test.items.length, correct: right.length,
@@ -883,30 +917,52 @@
       alert("Copied!");
     }
 
-    var testModeId = modeId;
-    function getTestItems() { return LETTERS.slice(); }
-    function fmtTestItem(l) { return testModeId === "write" ? l + l.toLowerCase() : displayFor(l, testModeId); }
-    function testLabel() { return modeById(testModeId).label; }
+    var testModes = selModes.slice();
+    function getTestItems() {
+      var items = [];
+      LETTERS.forEach(function(l) { testModes.forEach(function(m) { items.push({ l: l, m: m }); }); });
+      return items;
+    }
+    function fmtTestItem(it) {
+      var base = displayFor(it.l, it.m);
+      if (it.m === "sound") return base + " sound";
+      if (it.m === "write" && testModes.length > 1) return base + " (writing)";
+      return base;
+    }
+    function testLabel() {
+      return testModes.map(function(id) { return modeById(id).short; }).join(" + ");
+    }
+    function toggleTestMode(id) {
+      var i = testModes.indexOf(id);
+      if (i === -1) testModes.push(id);
+      else if (testModes.length > 1) testModes.splice(i, 1);
+      else return;
+      testModes = MODES.map(function(m) { return m.id; }).filter(function(x) { return testModes.indexOf(x) !== -1; });
+      renderTestModePills();
+      renderTestStartInfo();
+    }
     function renderTestModePills() {
       var row = document.getElementById("testModeRow");
       row.innerHTML = "";
       MODES.forEach(function(m) {
         var b = document.createElement("button");
-        b.className = "pill" + (m.id === testModeId ? " active" : "");
+        b.className = "pill" + (testModes.indexOf(m.id) !== -1 ? " active" : "");
         b.textContent = m.short;
-        b.onclick = function() { testModeId = m.id; renderTestModePills(); renderTestStartInfo(); };
+        b.onclick = function() { toggleTestMode(m.id); };
         row.appendChild(b);
       });
     }
     function renderTestStartInfo() {
-      document.getElementById("testStartInfo").textContent = "All 26 letters: " + testLabel() + ". Show each one, then tap Right or Wrong.";
+      var n = getTestItems().length;
+      document.getElementById("testStartInfo").textContent = n + " cards: " + testLabel() + ". Show each one, then tap Right or Wrong.";
       document.getElementById("testStartBtn").disabled = false;
     }
     var _origShowTestStart = null;
-    function paintTestItem(l) {
-      document.getElementById("testPrompt").textContent = modeById(testModeId).prompt;
-      document.getElementById("testItem").textContent = testModeId === "write" ? l + " " + l.toLowerCase() : displayFor(l, testModeId);
-      document.getElementById("testCue").textContent = testModeId === "sound" ? "Parent cue: " + SOUND_CUE[l.toLowerCase()] : "";
+    function paintTestItem(it) {
+      var l = it.l;
+      document.getElementById("testPrompt").textContent = modeById(it.m).prompt;
+      document.getElementById("testItem").textContent = it.m === "write" ? l + " " + l.toLowerCase() : displayFor(l, it.m);
+      document.getElementById("testCue").textContent = it.m === "sound" ? "Parent cue: " + SOUND_CUE[l.toLowerCase()] : "";
     }
 
 
@@ -922,6 +978,7 @@
     // ---------- Hold-to-mark and undo: a stray tap can't change mastery ----------
     var gradeHistory = [];
     var forcedItem = null;
+    var forcedMode = null;
     var gradeToastTimer = null;
 
     function showGradeToast(msg) {
@@ -1058,6 +1115,7 @@
       document.getElementById("streakDisplay").textContent = streakText();
       saveProgress();
       forcedItem = g.item;
+      forcedMode = g.mode;
       pickNextLetter();
       updateUndoBtn();
       showGradeToast("Undid: " + gradeLabel(g.result) + " for " + g.display);

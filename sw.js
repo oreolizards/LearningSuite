@@ -1,9 +1,9 @@
 // Service worker: lets the games open offline once they've been loaded once.
 // Pages are fetched fresh when online (so updates show up) and fall back to the saved copy offline.
-var CACHE = "learning-games-v1";
+var CACHE = "learning-games-v2";
 var ASSETS = [
   "./", "index.html", "sight-words.html", "alphabet.html", "prek-counting.html",
-  "math-facts.html", "reading-log.html", "manifest.webmanifest",
+  "math-facts.html", "mult-div.html", "reading-log.html", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"
 ];
 

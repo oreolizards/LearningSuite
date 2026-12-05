@@ -760,8 +760,7 @@
         var isSel = selectedListIds.indexOf(l.id) !== -1;
         var btn = document.createElement("button");
         btn.className = "list-chip" + (isSel ? " selected" : "");
-        var prefix = l.kid_name ? (l.kid_name + ": ") : "";
-        btn.textContent = (isSel ? "[x] " : "") + prefix + l.title;
+        btn.textContent = (isSel ? "[x] " : "") + l.title;
         btn.onclick = function() {
           toggleListSelection(l.id);
         };
@@ -937,7 +936,7 @@
             '<input type="checkbox" ' + (isSel ? 'checked' : '') + ' onchange="toggleListFromModal(\'' + l.id + '\')" style="width:20px;height:20px;" />' +
             '<div>' +
               '<div style="font-weight:800;">' + escapeHtml(l.title) + (l.is_shared ? ' <span class="tag-shared">Shared</span>' : '') + '</div>' +
-              '<div style="font-size:0.8rem;color:var(--muted);">' + (l.kid_name ? escapeHtml(l.kid_name) + ' &bull; ' : '') + l.words.length + ' words</div>' +
+              '<div style="font-size:0.8rem;color:var(--muted);">' + l.words.length + ' words</div>' +
             '</div>' +
           '</label>' +
           '<div style="display:flex;gap:6px;">' +

@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+    // Kid lock: if a game is locked on this device, every page goes straight to it.
+    (function () {
+      try {
+        var locked = localStorage.getItem("ls_locked_game");
+        if (!locked) return;
+        var here = location.pathname.split("/").pop() || "index.html";
+        if (here === locked) { document.documentElement.classList.add("kid-locked"); return; }
+        location.replace(locked);
+      } catch (e) {}
+    })();
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Spelling Practice</title>
+  <style>
+    :root {
+      --bg: #fdf2f8;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #db2777;
+      --primary-dark: #9d174d;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --border: #e2e8f0;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      padding-bottom: 40px;
+      user-select: none;
+    }
+    .container { max-width: 680px; margin: 0 auto; }
+
+    .top-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 10px;
+    }
+    .home-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none; color: var(--text); font-weight: 800;
+      background: var(--card); padding: 8px 14px; border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05); font-size: 0.9rem;
+    }
+    .kid-pill {
+      background: #fce7f3; color: var(--primary-dark); font-weight: 800;
+      padding: 8px 14px; border-radius: 12px; font-size: 0.9rem;
+    }
+
+    .controls-bar {
+      background: var(--card); border-radius: 18px; padding: 12px;
+      box-shadow: var(--shadow); margin-bottom: 12px;
+    }
+    .controls-top {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 8px;
+    }
+    .chips-row {
+      display: flex; flex-wrap: wrap; gap: 6px;
+    }
+    .list-chip {
+      border: 1.5px solid #cbd5e1; background: #f8fafc; padding: 7px 12px;
+      border-radius: 999px; font-weight: 800; font-size: 0.82rem;
+      color: var(--muted); cursor: pointer;
+    }
+    .list-chip.selected {
+      background: #fce7f3; border-color: var(--primary); color: var(--primary-dark);
+    }
+    .pill {
+      border: 1.5px solid #e2e8f0; background: #fff; padding: 7px 11px;
+      border-radius: 10px; font-weight: 800; font-size: 0.8rem;
+      color: var(--muted); cursor: pointer;
+    }
+    .pill.active {
+      background: #fce7f3; border-color: var(--primary); color: var(--primary-dark);
+    }
+
+    .status-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-bottom: 12px;
+    }
+    .status-box {
+      background: var(--card); border-radius: 14px; padding: 10px 12px;
+      box-shadow: 0 4px 12px rgba(15,23,42,0.05); text-align: center;
+      cursor: pointer;
+    }
+    .status-val { font-size: 1.05rem; font-weight: 900; color: var(--text); }
+    .status-lbl { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+
+    .spell-style { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+    .spell-style span { font-size: 0.74rem; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+    .speak-row { display: flex; justify-content: center; gap: 8px; margin: 4px 0 14px; }
+    .speak-row .pill { padding: 12px 22px; font-size: 1rem; }
+    .letter-boxes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0 10px; min-height: 54px; }
+    .lbox { min-width: 32px; height: 48px; padding: 0 2px; border-radius: 10px; background: #f1f5f9; border: 2px solid transparent; border-bottom: 4px solid #cbd5e1;
+            font-size: 1.7rem; font-weight: 900; color: var(--text); display: flex; align-items: center; justify-content: center; }
+    .lbox.cur { border-color: var(--primary); background: #fff; }
+    .lbox.filled { background: #fff; border-bottom-color: var(--primary); }
+    .spell-fb { min-height: 26px; font-weight: 800; font-size: 1rem; margin-bottom: 8px; }
+    .spell-fb.ok { color: #059669; }
+    .spell-fb.bad { color: #b45309; }
+    .kbd { max-width: 520px; margin: 0 auto; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+    .kbd-row { display: flex; gap: 5px; margin-bottom: 6px; justify-content: center; }
+    .kbd-row.kbd-r1 { padding: 0 4.5%; }
+    .kbd-row.kbd-r2 { padding: 0 0 0 7%; }
+    .kkey { flex: 1 1 0; min-width: 0; height: 48px; border-radius: 10px; border: 1.5px solid #cbd5e1; border-bottom-width: 3px; background: #fff; color: var(--text);
+            font-size: 1.15rem; font-weight: 800; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; }
+    .kkey:active { background: #e2e8f0; transform: translateY(1px); }
+    .kkey.kwide { flex: 1.7 1 0; background: #f1f5f9; }
+    .kbd-extra { min-height: 0; }
+    .kbd-extra .kkey { flex: 0 0 56px; }
+    .check-btn { display: block; width: 100%; max-width: 520px; margin: 12px auto 0; padding: 16px; border-radius: 16px; border: none; background: var(--primary); color: #fff; font-weight: 900; font-size: 1.15rem; cursor: pointer; }
+    .check-btn:active { transform: scale(0.98); }
+    .word-card {
+      background: var(--card); border-radius: 26px; padding: 28px 18px;
+      box-shadow: var(--shadow); text-align: center; margin-bottom: 14px;
+    }
+    .stars-row {
+      display: flex; justify-content: center; gap: 6px; margin-bottom: 12px;
+    }
+    .star-icon { color: #cbd5e1; }
+    .star-icon.earned { color: var(--amber); }
+
+    .big-word {
+      font-size: clamp(2.8rem, 11vw, 4.6rem);
+      font-weight: 900;
+      color: var(--text);
+      letter-spacing: 0.02em;
+      margin: 14px 0 22px;
+      min-height: 84px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .grade-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    .grade-btn {
+      padding: 16px 8px;
+      border-radius: 18px;
+      border: none;
+      font-weight: 900;
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .grade-btn:active { transform: scale(0.96); }
+    .btn-got { background: #d1fae5; color: #065f46; border: 2px solid #10b981; }
+    .btn-maybe { background: #fef3c7; color: #92400e; border: 2px solid #f59e0b; }
+    .btn-miss { background: #fee2e2; color: #991b1b; border: 2px solid #ef4444; }
+    .grade-sub { font-size: 0.72rem; font-weight: 700; opacity: 0.85; }
+
+    .bottom-bar {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    }
+    .action-btn {
+      padding: 12px 8px; border-radius: 14px; border: none;
+      font-weight: 800; font-size: 0.85rem; cursor: pointer;
+      background: var(--card); color: var(--text);
+      box-shadow: 0 4px 12px rgba(15,23,42,0.06);
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .action-btn.primary { background: var(--primary); color: #fff; }
+
+
+    .test-overlay { position: fixed; inset: 0; background: var(--bg); z-index: 70; display: none; overflow-y: auto; padding: 12px; padding-bottom: 40px; }
+    .test-overlay.open { display: block; }
+    .t-card { background: var(--card); border-radius: 26px; padding: 22px 18px; box-shadow: 0 8px 24px rgba(15,23,42,0.08); margin-bottom: 14px; text-align: center; }
+    .t-title { font-size: 1.3rem; font-weight: 900; margin: 0 0 6px; }
+    .t-sub { font-size: 0.9rem; font-weight: 700; color: var(--muted); margin: 0 0 14px; line-height: 1.4; }
+    .t-label { font-size: 0.74rem; font-weight: 800; color: var(--muted); text-transform: uppercase; margin: 12px 0 6px; }
+    .t-row { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+    .t-big { font-size: clamp(3.4rem, 18vw, 6rem); font-weight: 800; line-height: 1.15; margin: 10px 0; min-height: 110px; display: flex; align-items: center; justify-content: center; word-break: break-word; }
+    .t-btn { padding: 16px 10px; border-radius: 18px; border: none; font-weight: 900; font-size: 1.05rem; cursor: pointer; }
+    .t-btn:active { transform: scale(0.97); }
+    .t-btn.start { background: var(--primary); color: #fff; width: 100%; margin-top: 16px; }
+    .t-btn.start:disabled { opacity: 0.4; }
+    .t-btn.right { background: #d1fae5; color: #065f46; border: 2px solid #10b981; }
+    .t-btn.wrong { background: #fee2e2; color: #991b1b; border: 2px solid #ef4444; }
+    .t-btn.plain { background: #e2e8f0; color: var(--text); }
+    .t-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 520px; margin: 0 auto; }
+    .t-score { font-size: 3.2rem; font-weight: 900; color: var(--primary); line-height: 1.1; }
+    .t-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; }
+    .t-chip { padding: 6px 12px; border-radius: 10px; font-weight: 800; font-size: 1rem; }
+    .t-chip.ok { background: #d1fae5; color: #065f46; }
+    .t-chip.no { background: #fee2e2; color: #991b1b; }
+    .t-hist { text-align: left; font-size: 0.85rem; font-weight: 700; border-bottom: 1px solid #e2e8f0; padding: 8px 2px; }
+    .t-hist small { display: block; color: var(--muted); font-weight: 600; }
+    .t-bar { height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-bottom: 4px; }
+    .t-bar > div { height: 100%; background: var(--primary); width: 0; transition: width 0.2s; }
+
+
+    .flash-exit { display: none; position: fixed; top: 10px; left: 10px; width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(15,23,42,0.08); color: #64748b; font-size: 1.5rem; font-weight: 800; z-index: 50; cursor: pointer; line-height: 1; }
+    body.flash .flash-exit { display: block; }
+    body.flash { padding: 0; }
+    body.flash > .container { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; padding: 56px 12px 16px; }
+    body.flash > .container > .top-nav,
+    body.flash .controls-bar,
+    body.flash .status-strip,
+    body.flash .bottom-bar,
+    body.flash .stars-row,
+    body.flash .grade-sub { display: none; }
+    body.flash .grade-btn { padding: 26px 8px; font-size: 1.15rem; }
+    body.flash .word-card { padding: 40px 18px; }
+    body.flash .big-word { font-size: clamp(4.5rem, 24vw, 9rem); min-height: 38vh; margin: 0 0 28px; }
+
+    [data-act] { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    .next-btn { display: none; width: 100%; max-width: 520px; margin: 0 auto; padding: 24px; border-radius: 18px; border: none; background: var(--primary); color: #fff; font-weight: 900; font-size: 1.25rem; cursor: pointer; }
+    .next-btn:active { transform: scale(0.97); }
+    body.grade-locked .grade-grid, body.grade-locked #undoWrap { display: none !important; }
+    body.grade-locked .next-btn { display: block; }
+    .grade-toast { display: none; position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 12px; font-weight: 800; font-size: 0.9rem; z-index: 95; max-width: 90vw; text-align: center; }
+    .celebration-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .celeb-banner {
+      background: rgba(255,255,255,0.96); border: 4px solid var(--primary);
+      border-radius: 26px; padding: 22px 28px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 22px; max-width: 640px; width: 100%;
+      max-height: 88vh; overflow-y: auto; padding: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.22);
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 14px;
+    }
+    .modal-head h3 { margin: 0; font-size: 1.2rem; font-weight: 900; }
+    .close-btn {
+      width: 34px; height: 34px; border-radius: 50%; border: none;
+      background: #f1f5f9; font-size: 1.2rem; font-weight: 800; cursor: pointer;
+    }
+    input[type="text"], textarea {
+      width: 100%; padding: 11px 12px; border-radius: 12px;
+      border: 2px solid #e2e8f0; font-size: 0.95rem; font-weight: 700;
+      margin-bottom: 10px; font-family: inherit;
+    }
+    .list-item {
+      border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 12px;
+      margin-bottom: 10px; display: flex; justify-content: space-between;
+      align-items: center; gap: 10px;
+    }
+    .scan-status { font-size: 0.82rem; font-weight: 700; color: var(--muted); margin: 0 0 10px; line-height: 1.4; }
+    .scan-status.err { color: #b91c1c; }
+    .tag-shared {
+      display: inline-block; background: #dbeafe; color: #1e40af;
+      font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    }
+    .mastery-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 8px; margin-top: 12px;
+    }
+    .word-cell {
+      border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 9px 6px;
+      text-align: center; font-weight: 800; font-size: 0.92rem; background: #f8fafc;
+    }
+    .word-cell.infocus { outline: 3px solid var(--primary); outline-offset: -2px; }
+    .word-cell.m3 { background: #fef3c7; border-color: var(--amber); }
+    .word-cell.m12 { background: #fce7f3; border-color: #f9a8d4; }
+    .tricky { background: #fee2e2 !important; border-color: #ef4444 !important; }
+    .watch { background: #ffedd5 !important; border-color: #fb923c !important; }
+    .miss-badge { font-size: 0.68rem; font-weight: 800; color: #b91c1c; margin-top: 2px; line-height: 1.2; }
+    .watch .miss-badge { color: #c2410c; }
+    .tricky-box { background: #fff7f7; border: 1.5px solid #fecaca; border-radius: 12px; padding: 10px 12px; margin: 10px 0 4px; font-size: 0.85rem; }
+    .tricky-chip { display: inline-block; font-weight: 800; border-radius: 999px; padding: 3px 10px; margin: 0 6px 6px 0; font-size: 0.85rem; }
+    .tricky-chip.tricky { color: #991b1b; }
+    .tricky-chip.watch { color: #9a3412; }
+    .tricky-chip small { font-weight: 700; opacity: 0.8; margin-left: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 9px 6px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+  </style>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#db2777" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Learning" />
+  <script>
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener("load", function() { navigator.serviceWorker.register("sw.js").catch(function() {}); });
+    }
+  </script>
+</head>
+<body>
+  <div class="grade-toast" id="gradeToast"></div>
+  <div class="celebration-layer" id="celebrationLayer"></div>
+
+  <div class="container">
+    <div class="top-nav">
+      <a class="home-link" href="index.html">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        Home Hub
+      </a>
+      <div class="kid-pill" id="activeKidLabel">Playing as Guest</div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="controls-top">
+        <span style="font-size:0.78rem;font-weight:800;color:var(--muted);text-transform:uppercase;">Tap Lists to Mix or Practice Solo:</span>
+        <div style="display:flex;gap:6px;">
+          <button class="pill" onclick="selectAllLists()">Select All</button>
+          <button class="pill active" id="celebToggleBtn" onclick="toggleCeleb()">Party: ON</button>
+        </div>
+      </div>
+      <div class="chips-row" id="listChipsRow"></div>
+      <div class="controls-top" style="margin:10px 0 0;">
+        <span style="font-size:0.78rem;font-weight:800;color:var(--muted);text-transform:uppercase;">Practice a few words at a time:</span>
+        <div style="display:flex;gap:6px;" id="focusRow"></div>
+      </div>
+    </div>
+
+    <div class="status-strip">
+      <div class="status-box" onclick="openListsModal()">
+        <div class="status-val" id="listCountDisplay">0 Words</div>
+        <div class="status-lbl">Active Pool</div>
+      </div>
+      <div class="status-box">
+        <div class="status-val" id="streakDisplay">0 / 10</div>
+        <div class="status-lbl">Next Surprise</div>
+      </div>
+      <div class="status-box" onclick="openMasteryModal()">
+        <div class="status-val" id="masteryCountDisplay">0 / 0</div>
+        <div class="status-lbl">Mastered (3*)</div>
+      </div>
+    </div>
+
+    <div class="word-card">
+      <div class="stars-row" id="wordStars"></div>
+      <div class="spell-style">
+        <span>Practice:</span>
+        <button class="pill" id="modeHearBtn" type="button" onclick="setSpellMode('hear')">Hear &amp; spell</button>
+        <button class="pill" id="modeCopyBtn" type="button" onclick="setSpellMode('copy')">Copy it</button>
+      </div>
+      <div class="big-word" id="currentWordDisplay" style="justify-content:center;"></div>
+      <div class="speak-row">
+        <button class="pill active" id="speakBtn" type="button" onclick="speakWord()">Say the word</button>
+        <button class="pill" id="peekBtn" type="button" onclick="peekWord()">Peek</button>
+      </div>
+      <div class="letter-boxes" id="letterBoxes"></div>
+      <div class="spell-fb" id="spellFeedback"></div>
+      <div class="kbd" id="kbdMain"></div>
+      <button class="check-btn" id="checkBtn" type="button" onclick="checkSpelling()">Check</button>
+      <div id="undoWrap" style="text-align:center;margin-top:12px;display:flex;justify-content:center;gap:8px;">
+        <button class="pill" id="undoBtn" type="button" onclick="undoGrade()" disabled style="opacity:0.5;">Undo last</button>
+        <button class="pill" type="button" onclick="kidNext()">Skip word</button>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="action-btn primary" onclick="openListsModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Word Lists
+      </button>
+      <button class="action-btn" onclick="openMasteryModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Mastery
+      </button>
+      <button class="action-btn" onclick="openTest()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Test
+      </button>
+      <button class="action-btn" onclick="openReportModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Report
+      </button>
+    </div>
+  </div>
+
+
+  <div class="test-overlay" id="testOverlay">
+    <div class="container">
+      <div class="top-nav">
+        <button class="home-link" style="border:none;cursor:pointer;" onclick="exitTest()">&times; Exit Test</button>
+        <div class="kid-pill" id="testProgressPill"></div>
+      </div>
+
+      <div id="testStart" class="t-card">
+        <h2 class="t-title">Spelling Test</h2>
+        <p class="t-sub" id="testStartInfo"></p>
+
+        <div class="t-label">Order</div>
+        <div class="t-row" id="testOrderRow"></div>
+        <button class="t-btn start" id="testStartBtn" onclick="startTest()">Start Test</button>
+        <div class="t-label" style="margin-top:20px;">Past tests</div>
+        <div id="testHistory"></div>
+      </div>
+
+      <div id="testRun" style="display:none;">
+        <div class="t-card">
+          <div class="t-bar"><div id="testBar"></div></div>
+          <div class="t-sub" id="testPrompt" style="margin:6px 0 0;"></div>
+          <div class="t-big" id="testItem"></div>
+          <div class="t-sub" id="testCue" style="margin:0 0 12px;min-height:18px;"></div>
+          <div style="text-align:center;margin-bottom:8px;"><button class="pill active" type="button" onclick="speakWord()" style="padding:12px 22px;font-size:1rem;">Say the word again</button></div>
+          <div class="letter-boxes" id="testBoxes"></div>
+          <div class="kbd" id="kbdTest" style="margin-top:10px;"></div>
+          <button class="t-btn start" type="button" onclick="submitTest()">Check</button>
+          <button class="t-btn plain" style="margin-top:12px;padding:10px 18px;font-size:0.85rem;" onclick="undoTest()">Undo last</button>
+        </div>
+      </div>
+
+      <div id="testResults" style="display:none;">
+        <div class="t-card">
+          <div class="t-sub" id="resultTitle" style="margin:0;"></div>
+          <div class="t-score" id="resultScore"></div>
+          <div class="t-sub" id="resultPct"></div>
+          <div class="t-label">Missed</div>
+          <div class="t-chips" id="resultMissed"></div>
+          <div class="t-label">Got right</div>
+          <div class="t-chips" id="resultRight"></div>
+          <div class="t-two" style="margin-top:14px;">
+            <button class="t-btn plain" id="retestBtn" onclick="retestMissed()">Retest missed</button>
+            <button class="t-btn plain" onclick="copyTestResults()">Copy results</button>
+          </div>
+          <div class="t-two" style="margin-top:10px;">
+            <button class="t-btn plain" onclick="showTestStart()">Test again</button>
+            <button class="t-btn start" style="margin-top:0;" onclick="exitTest()">Done</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="pinModal" style="z-index:120;">
+    <div class="modal" style="max-width:340px;text-align:center;">
+      <h3 id="pinTitle" style="margin:0 0 6px;font-weight:900;">Parent PIN</h3>
+      <p id="pinMsg" style="margin:0 0 12px;font-size:0.88rem;font-weight:700;color:#64748b;line-height:1.4;"></p>
+      <input type="password" id="pinInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="width:100%;font-size:1.6rem;text-align:center;letter-spacing:0.4em;padding:12px;border:2px solid #e2e8f0;border-radius:12px;" />
+      <div id="pinErr" style="color:#b91c1c;font-weight:800;font-size:0.85rem;min-height:20px;margin-top:6px;"></div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button class="pill" style="flex:1;padding:12px;" onclick="pinCancel()">Cancel</button>
+        <button class="pill active" style="flex:1;padding:12px;" onclick="pinSubmit()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="listsModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="listsModalTitle">Manage Word Lists</h3>
+        <button class="close-btn" onclick="closeModal('listsModal')">&times;</button>
+      </div>
+
+      <div style="background:#f8fafc;padding:14px;border-radius:16px;border:1.5px solid #e2e8f0;margin-bottom:16px;">
+        <div id="listFormHeading" style="font-weight:800;font-size:0.9rem;margin-bottom:8px;">Add New Word List</div>
+        <input type="text" id="newListTitle" placeholder="List Name (e.g., Week 4 Words)" />
+        <label class="action-btn" style="cursor:pointer;margin-bottom:8px;width:100%;border:2px dashed #f9a8d4;box-shadow:none;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          Scan Words from a Photo
+          <input type="file" id="scanFile" accept="image/*" style="display:none;" onchange="scanPhoto(this)" />
+        </label>
+        <div class="scan-status" id="scanStatus" style="display:none;"></div>
+        <div id="scanOrderRow" style="display:none;margin-bottom:10px;">
+          <span style="font-size:0.75rem;font-weight:800;color:var(--muted);text-transform:uppercase;margin-right:6px;">Order:</span>
+          <button class="pill" id="orderColsBtn" onclick="setScanOrder('cols')">Down columns</button>
+          <button class="pill" id="orderRowsBtn" onclick="setScanOrder('rows')">Across rows</button>
+        </div>
+        <textarea id="newListWords" rows="3" placeholder="Enter words separated by commas or new lines (e.g., because, friend, people, could)"></textarea>
+        <label style="display:flex;align-items:center;gap:8px;font-size:0.86rem;font-weight:700;margin-bottom:10px;cursor:pointer;">
+          <input type="checkbox" id="shareListCheck" />
+          Share with All Families (friends see this list automatically)
+        </label>
+        <button class="action-btn primary" id="saveListBtn" style="width:100%;padding:12px;" onclick="createNewList()">Save Word List</button>
+        <button class="action-btn" id="cancelListEditBtn" style="width:100%;padding:12px;margin-top:8px;display:none;" onclick="resetListForm()">Cancel Editing</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <div style="font-weight:800;font-size:0.88rem;color:var(--muted);text-transform:uppercase;">Available Lists (Check multiple to mix)</div>
+        <button class="pill" style="color:#b91c1c;" onclick="deleteAllLists()">Delete All</button>
+      </div>
+      <div id="savedListsContainer"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="masteryModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="masteryModalTitle">Word Mastery</h3>
+        <button class="close-btn" onclick="closeModal('masteryModal')">&times;</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:0.85rem;color:var(--muted);font-weight:700;">3 Got-Its = Mastered (low-frequency review)</span>
+        <button class="pill" style="background:#fee2e2;color:#b91c1c;border:none;" onclick="resetMastery()">Reset Active Stars</button>
+      </div>
+      <div id="trickyBox"></div>
+      <div class="mastery-grid" id="masteryGrid"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="reportModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Daily Spelling Report</h3>
+        <button class="close-btn" onclick="closeModal('reportModal')">&times;</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Minutes</th>
+              <th>Got It</th>
+              <th>Maybe / Missed</th>
+            </tr>
+          </thead>
+          <tbody id="reportTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var SUPABASE_URL = "https://pumtkptjztjpmqntzrex.supabase.co";
+    var SUPABASE_KEY = "sb_publishable_lc7zRuRoptfWFULLvYEPbw_7aX0wgEW";
+
+    // The new-style "sb_publishable_" keys are not JWTs, so they go in the apikey header only.
+    function sbHeaders(extra) {
+      var h = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
+      if (SUPABASE_KEY.indexOf("sb_") !== 0) h["Authorization"] = "Bearer " + SUPABASE_KEY;
+      // The family code rides along on every request. The database only lets a request see and change rows with this code.
+      var fc = localStorage.getItem("ls_family_code") || "";
+      if (fc && /^[\x21-\x7E]+$/.test(fc)) h["x-family-code"] = fc;
+      if (extra) Object.keys(extra).forEach(function(k) { h[k] = extra[k]; });
+      return h;
+    }
+
+    // Remember that the last save did not reach the cloud so the home page can say so.
+    function reportSync(res) {
+      try {
+        if (res && res.ok) { localStorage.removeItem("ls_sync_error"); return; }
+        localStorage.setItem("ls_sync_error", "Can't reach the cloud right now. Progress is saved on this device.");
+      } catch (e) {}
+    }
+
+    var GUEST = "__guest__";
+    var activeKid = localStorage.getItem("ls_active_kid") || GUEST;
+    if (activeKid === "Player 1") activeKid = GUEST; // legacy default name
+    var familyCode = localStorage.getItem("ls_family_code") || "";
+    var isGuest = (activeKid === GUEST);
+    var kidName = isGuest ? "Guest" : activeKid;
+    // Family-code cloud saving only applies to named kids; guest play stays on this device.
+    var cloudOn = !!familyCode && !isGuest;
+    document.getElementById("activeKidLabel").textContent = isGuest ? "Playing as Guest" : "Learner: " + activeKid;
+
+    var progressKey = "ls_progress_" + activeKid + "_spell";
+    var progressData = JSON.parse(localStorage.getItem(progressKey) || "null") || { mastery: {}, daily_logs: {} };
+
+    var STARTER_LISTS = [
+      {
+        id: "starter_grade1",
+        kid_name: "",
+        title: "1st Grade Starter Words",
+        words: ["after","again","any","ask","because","could","every","fly","from","give","going","had","has","her","him","his","how","just","know","let","live","may","of","old","once","open","over","put","round","some","stop","take","thank","them","then","think","walk","were","when"],
+        is_shared: true
+      },
+      {
+        id: "starter_prek",
+        kid_name: "",
+        title: "Pre-K Starter Words",
+        words: ["a","and","away","big","blue","can","come","down","find","for","funny","go","help","here","I","in","is","it","jump","little","look","make","me","my","not","one","play","red","run","said","see","the","three","to","two","up","we","where","yellow","you"],
+        is_shared: true
+      }
+    ];
+
+    // Lists the user deleted on this device. Remembered so starter lists and shared lists
+    // from the cloud do not come back the next time the page syncs.
+    var hiddenListIds = [];
+    try { hiddenListIds = JSON.parse(localStorage.getItem("ls_hidden_wordlists") || "[]") || []; } catch (e) { hiddenListIds = []; }
+    function notHidden(l) { return l && hiddenListIds.indexOf(l.id) === -1; }
+    function saveHidden() { localStorage.setItem("ls_hidden_wordlists", JSON.stringify(hiddenListIds)); }
+
+    var allLists = (JSON.parse(localStorage.getItem("ls_word_lists") || "null") || STARTER_LISTS.slice()).filter(notHidden);
+    var selectedListIds = JSON.parse(localStorage.getItem("ls_selected_spelllists_" + activeKid) || "null") || ["starter_grade1"];
+
+    // Focus size: only practice the first N not-yet-mastered words (in list order). 0 = all words.
+    var FOCUS_OPTIONS = [10, 20, 30, 0];
+    var focusSize = parseInt(localStorage.getItem("ls_spell_focus_" + activeKid), 10);
+    if (isNaN(focusSize)) focusSize = 10;
+
+    function setFocusSize(n) {
+      focusSize = n;
+      localStorage.setItem("ls_spell_focus_" + activeKid, String(n));
+      renderFocusPills();
+      pickNextWord();
+    }
+
+    function renderFocusPills() {
+      var row = document.getElementById("focusRow");
+      row.innerHTML = "";
+      FOCUS_OPTIONS.forEach(function(n) {
+        var b = document.createElement("button");
+        b.className = "pill" + (n === focusSize ? " active" : "");
+        b.textContent = n === 0 ? "All" : String(n);
+        b.onclick = function() { setFocusSize(n); };
+        row.appendChild(b);
+      });
+    }
+
+    // Words currently in the practice window: the first N words not yet at 3 stars.
+    function getFocusWords(words) {
+      var unmastered = words.filter(function(w) { return (progressData.mastery[w.toLowerCase()] || 0) < 3; });
+      return focusSize > 0 ? unmastered.slice(0, focusSize) : unmastered;
+    }
+
+    var currentWord = "";
+    var wordStartTime = Date.now();
+    var streakCount = 0;
+    var celebOn = true;
+    var celebIndex = 0;
+
+    function todayKey() {
+      var d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, function(m) {
+        return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m];
+      });
+    }
+
+    function saveSelectedLists() {
+      localStorage.setItem("ls_selected_spelllists_" + activeKid, JSON.stringify(selectedListIds));
+    }
+
+    // ---------- Tricky items: remember misses per item so the Mastery tab can highlight them ----------
+    // Kept inside each day's log (daily_logs[day].misses) so it saves and syncs with the existing database columns.
+    var TRICKY_DAYS = 21;
+    var trickyOnly = false;
+    function recordMiss(key, kind, day) {
+      day = day || todayKey();
+      var log = progressData.daily_logs[day];
+      if (!log) log = progressData.daily_logs[day] = { right: 0, maybe: 0, wrong: 0, totalMs: 0 };
+      if (!log.misses) log.misses = {};
+      var e = log.misses[key] || (log.misses[key] = { w: 0, m: 0, s: 0 });
+      e[kind] = (e[kind] || 0) + 1;
+    }
+    function removeMiss(key, kind, day) {
+      var log = progressData.daily_logs[day];
+      if (!log || !log.misses || !log.misses[key]) return;
+      var e = log.misses[key];
+      e[kind] = Math.max(0, (e[kind] || 0) - 1);
+      if (!e.w && !e.m && !e.s) delete log.misses[key];
+    }
+    function trickyInfo(key) {
+      var c = new Date();
+      c.setDate(c.getDate() - TRICKY_DAYS);
+      var cutoff = c.getFullYear() + "-" + String(c.getMonth() + 1).padStart(2, "0") + "-" + String(c.getDate()).padStart(2, "0");
+      var w = 0, m = 0, s = 0;
+      var logs = progressData.daily_logs || {};
+      Object.keys(logs).forEach(function(day) {
+        if (day < cutoff) return;
+        var e = (logs[day].misses || {})[key];
+        if (e) { w += e.w || 0; m += e.m || 0; s += e.s || 0; }
+      });
+      return { w: w, m: m, s: s, score: w * 2 + m + s };
+    }
+    // "tricky" = missed a lot lately, "watch" = a couple of slips. Mastered items are never flagged.
+    function trickyLevel(info, stars) {
+      if (stars >= 3) return "";
+      if (info.score >= 4) return "tricky";
+      if (info.score >= 2) return "watch";
+      return "";
+    }
+    function trickyBadge(info) {
+      var p = [];
+      if (info.w) p.push("missed " + info.w + "&times;");
+      if (info.m) p.push("unsure " + info.m + "&times;");
+      if (info.s) p.push("slow " + info.s + "&times;");
+      return p.join(" ");
+    }
+    function trickySort(a, b) { return b.info.score - a.info.score; }
+    function trickyBoxHtml(flagged, noun) {
+      var h = '<div class="tricky-box">';
+      if (!flagged.length) {
+        h += '<strong>Needs practice:</strong> nothing flagged yet. Misses from the last ' + TRICKY_DAYS + ' days will show up here as ' + noun + ' get practiced.';
+      } else {
+        h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
+          '<strong>Needs practice (' + flagged.length + ')</strong>' +
+          '<button class="pill' + (trickyOnly ? ' active' : '') + '" onclick="toggleTrickyOnly()">' + (trickyOnly ? 'Show all' : 'Show only these') + '</button></div>';
+        h += flagged.map(function(f) {
+          var t = trickyBadge(f.info);
+          return '<span class="tricky-chip ' + f.level + '" style="background:' + (f.level === "tricky" ? "#fecaca" : "#fed7aa") + ';">' + f.label + '<small>' + t + '</small></span>';
+        }).join("");
+        h += '<div style="margin-top:2px;color:var(--muted);font-size:0.78rem;font-weight:700;">Red = missed often lately. Orange = keep an eye on it. Based on the last ' + TRICKY_DAYS + ' days.</div>';
+      }
+      return h + '</div>';
+    }
+    function toggleTrickyOnly() { trickyOnly = !trickyOnly; openMasteryModal(); }
+
+    function saveProgress() {
+      localStorage.setItem(progressKey, JSON.stringify(progressData));
+      if (cloudOn) {
+        var rowId = familyCode + "_" + activeKid + "_spell";
+        fetch(SUPABASE_URL + "/rest/v1/suite_progress", {
+          method: "POST",
+          headers: sbHeaders({ "Content-Type": "application/json",
+            "Prefer": "resolution=merge-duplicates" }),
+          body: JSON.stringify({
+            id: rowId,
+            family_code: familyCode,
+            kid_name: activeKid,
+            app_type: "spell",
+            mastery: progressData.mastery,
+            daily_logs: progressData.daily_logs,
+            updated_at: new Date().toISOString()
+          })
+        }).then(reportSync).catch(function() { reportSync(null); });
+      }
+    }
+
+    function syncListsFromCloud() {
+      var query = familyCode
+        ? "suite_lists?or=(is_shared.eq.true,family_code.eq." + encodeURIComponent(familyCode) + ")"
+        : "suite_lists?is_shared=eq.true";
+
+      fetch(SUPABASE_URL + "/rest/v1/" + query, {
+        headers: sbHeaders()
+      })
+      .then(function(r) { return r.ok ? r.json() : []; })
+      .then(function(rows) {
+        if (!Array.isArray(rows) || !rows.length) return;
+        var map = {};
+        STARTER_LISTS.forEach(function(s) { map[s.id] = s; });
+        allLists.forEach(function(l) { map[l.id] = l; });
+        rows.forEach(function(r) {
+          if (r && r.id && Array.isArray(r.words)) {
+            map[r.id] = r;
+          }
+        });
+        allLists = Object.values(map).filter(notHidden);
+        localStorage.setItem("ls_word_lists", JSON.stringify(allLists));
+        renderListChips();
+      })
+      .catch(function() {});
+    }
+
+    function renderListChips() {
+      selectedListIds = selectedListIds.filter(function(id) {
+        return allLists.some(function(l) { return l.id === id; });
+      });
+      if (!selectedListIds.length && allLists.length) {
+        selectedListIds = [allLists[0].id];
+      }
+      saveSelectedLists();
+
+      var row = document.getElementById("listChipsRow");
+      row.innerHTML = "";
+      allLists.forEach(function(l) {
+        var isSel = selectedListIds.indexOf(l.id) !== -1;
+        var btn = document.createElement("button");
+        btn.className = "list-chip" + (isSel ? " selected" : "");
+        btn.textContent = (isSel ? "[x] " : "") + l.title;
+        btn.onclick = function() {
+          toggleListSelection(l.id);
+        };
+        row.appendChild(btn);
+      });
+      pickNextWord();
+    }
+
+    function toggleListSelection(id) {
+      var idx = selectedListIds.indexOf(id);
+      if (idx !== -1) {
+        if (selectedListIds.length === 1) return;
+        selectedListIds.splice(idx, 1);
+      } else {
+        selectedListIds.push(id);
+      }
+      saveSelectedLists();
+      renderListChips();
+    }
+
+    function selectAllLists() {
+      selectedListIds = allLists.map(function(l) { return l.id; });
+      saveSelectedLists();
+      renderListChips();
+    }
+
+    function getCombinedWords() {
+      var seen = {};
+      var combined = [];
+      allLists.forEach(function(l) {
+        if (selectedListIds.indexOf(l.id) !== -1 && Array.isArray(l.words)) {
+          l.words.forEach(function(w) {
+            var clean = String(w).trim();
+            var low = clean.toLowerCase();
+            if (clean && !seen[low]) {
+              seen[low] = true;
+              combined.push(clean);
+            }
+          });
+        }
+      });
+      return combined;
+    }
+
+    function pickNextWord() {
+      var words = getCombinedWords();
+      if (!words.length) {
+        currentWord = "";
+        document.getElementById("masteryCountDisplay").textContent = "0 / 0";
+        document.getElementById("listCountDisplay").textContent = "0 Words";
+        renderWord();
+        return;
+      }
+
+      var unmastered = [];
+      var mastered = [];
+      words.forEach(function(w) {
+        var key = w.toLowerCase();
+        var s = progressData.mastery[key] || 0;
+        if (s >= 3) mastered.push(w);
+        else unmastered.push(w);
+      });
+
+      document.getElementById("masteryCountDisplay").textContent = mastered.length + " / " + words.length;
+
+      var focusWords = focusSize > 0 ? unmastered.slice(0, focusSize) : unmastered;
+      document.getElementById("listCountDisplay").textContent =
+        (focusSize > 0 && words.length > focusSize) ? (focusWords.length + " of " + words.length) : (words.length + " Words");
+
+      var pool = focusWords;
+      if (focusWords.length === 0 || (mastered.length > 0 && Math.random() < 0.12)) {
+        pool = mastered.length > 0 ? mastered : words;
+      }
+      var next = pool[Math.floor(Math.random() * pool.length)];
+      if (currentWord && pool.length > 1 && next === currentWord) {
+        next = pool[(pool.indexOf(next) + 1) % pool.length];
+      }
+      currentWord = forcedItem || next;
+      forcedItem = null;
+      wordStartTime = Date.now();
+      renderWord();
+    }
+
+    function renderStars() {
+      var s = currentWord ? (progressData.mastery[currentWord.toLowerCase()] || 0) : 0;
+      var row = document.getElementById("wordStars");
+      row.innerHTML = "";
+      if (!currentWord) return;
+      for (var i = 1; i <= 3; i++) {
+        row.innerHTML += '<svg class="star-icon ' + (i <= s ? 'earned' : '') + '" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+      }
+    }
+
+    function renderWord() {
+      clearTimeout(autoNextTimer);
+      typed = "";
+      phase = "try";
+      peeked = false;
+      setFeedback("", "");
+      var bigEl = document.getElementById("currentWordDisplay");
+      document.getElementById("modeHearBtn").className = "pill" + (spellMode === "hear" ? " active" : "");
+      document.getElementById("modeCopyBtn").className = "pill" + (spellMode === "copy" ? " active" : "");
+      document.getElementById("peekBtn").style.display = spellMode === "hear" ? "" : "none";
+      if (!currentWord) {
+        bigEl.style.display = "flex";
+        bigEl.textContent = "Add a word list";
+        bigEl.style.fontSize = "1.6rem";
+        document.getElementById("wordStars").innerHTML = "";
+        document.getElementById("letterBoxes").innerHTML = "";
+        return;
+      }
+      bigEl.style.fontSize = "";
+      bigEl.textContent = currentWord;
+      bigEl.style.display = spellMode === "copy" ? "flex" : "none";
+      renderStars();
+      renderExtraKeys();
+      renderBoxes();
+      if (spellMode === "hear" && speechOK()) setTimeout(speakWord, 250);
+    }
+
+    function recordResult(result) {
+      if (!currentWord) return;
+      var key = currentWord.toLowerCase();
+      var elapsed = Math.min(60000, Date.now() - wordStartTime);
+      var day = todayKey();
+      if (!progressData.daily_logs[day]) {
+        progressData.daily_logs[day] = { right: 0, maybe: 0, wrong: 0, totalMs: 0 };
+      }
+      progressData.daily_logs[day].totalMs += elapsed;
+
+      var curStars = progressData.mastery[key] || 0;
+      gradeHistory.push({ item: currentWord, display: currentWord, key: key,
+        had: Object.prototype.hasOwnProperty.call(progressData.mastery, key), prev: progressData.mastery[key],
+        result: result, day: day, elapsed: elapsed, prevStreak: streakCount });
+      if (gradeHistory.length > 20) gradeHistory.shift();
+      if (result === "got") {
+        progressData.mastery[key] = Math.min(3, curStars + 1);
+        progressData.daily_logs[day].right += 1;
+        streakCount += 1;
+        document.getElementById("streakDisplay").textContent = (streakCount % 10 === 0 ? 10 : streakCount % 10) + " / 10";
+        if (streakCount % 10 === 0 && celebOn) triggerCelebration();
+      } else if (result === "maybe") {
+        progressData.daily_logs[day].maybe += 1;
+        recordMiss(key, "m", day);
+      } else {
+        progressData.mastery[key] = 0;
+        progressData.daily_logs[day].wrong += 1;
+        recordMiss(key, "w", day);
+      }
+      saveProgress();
+      renderStars();
+      var words = getCombinedWords();
+      var masteredN = words.filter(function(w) { return (progressData.mastery[w.toLowerCase()] || 0) >= 3; }).length;
+      document.getElementById("masteryCountDisplay").textContent = masteredN + " / " + words.length;
+      updateUndoBtn();
+    }
+
+    // ---------- Spelling: QWERTY keyboard, hear it / copy it ----------
+    var spellMode = localStorage.getItem("ls_spell_mode_" + activeKid) === "copy" ? "copy" : "hear";
+    var typed = "";
+    var phase = "try";      // try = first attempt, fix = retyping after a miss, wait = moving on
+    var peeked = false;
+    var autoNextTimer = null;
+
+    function normWord(w) { return String(w).toLowerCase().replace(/\s+/g, ""); }
+    function inTest() { return !!test && document.getElementById("testRun").style.display === "block"; }
+    function activeWord() { return inTest() ? test.items[test.idx] : currentWord; }
+
+    function setSpellMode(m) {
+      spellMode = m === "copy" ? "copy" : "hear";
+      localStorage.setItem("ls_spell_mode_" + activeKid, spellMode);
+      renderWord();
+    }
+    function setFeedback(msg, cls) {
+      var el = document.getElementById("spellFeedback");
+      el.textContent = msg;
+      el.className = "spell-fb" + (cls ? " " + cls : "");
+    }
+
+    function speechOK() { return typeof window.speechSynthesis !== "undefined" && typeof window.SpeechSynthesisUtterance !== "undefined"; }
+    function speakWord() {
+      var w = activeWord();
+      if (!w || !speechOK()) { if (!speechOK()) setFeedback("This device can't say words out loud. Use Peek or Copy it.", "bad"); return; }
+      try {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(String(w));
+        u.lang = "en-US";
+        u.rate = 0.8;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+    function peekWord() {
+      if (!currentWord || phase !== "try") return;
+      peeked = true;
+      var bigEl = document.getElementById("currentWordDisplay");
+      bigEl.style.display = "flex";
+      setFeedback("Peeking means no star this time.", "");
+      setTimeout(function() { if (phase === "try" && spellMode === "hear") bigEl.style.display = "none"; }, 2000);
+    }
+
+    function buildKeyboard(id) {
+      var el = document.getElementById(id);
+      var rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+      var html = "";
+      rows.forEach(function(r, ri) {
+        html += '<div class="kbd-row kbd-r' + ri + '">';
+        r.split("").forEach(function(c) {
+          html += '<button type="button" class="kkey" data-k="' + c + '" tabindex="-1">' + c.toUpperCase() + '</button>';
+        });
+        if (ri === 2) {
+          html += '<button type="button" class="kkey kwide" data-k="BACK" tabindex="-1" aria-label="Delete">' +
+            '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg></button>';
+        }
+        html += '</div>';
+      });
+      html += '<div class="kbd-row kbd-extra"></div>';
+      el.innerHTML = html;
+      el.addEventListener("pointerdown", function(e) { if (e.target.closest(".kkey")) e.preventDefault(); });
+      el.addEventListener("click", function(e) {
+        var b = e.target.closest(".kkey");
+        if (!b) return;
+        var k = b.getAttribute("data-k");
+        if (k === "BACK") spellBack(); else spellKey(k);
+      });
+    }
+    // Words with an apostrophe or hyphen get that key added under the letters.
+    function renderExtraKeys() {
+      var w = normWord(activeWord() || "");
+      var extras = [];
+      w.split("").forEach(function(c) { if (!/[a-z]/.test(c) && extras.indexOf(c) === -1) extras.push(c); });
+      Array.prototype.forEach.call(document.querySelectorAll(".kbd-extra"), function(row) {
+        row.innerHTML = extras.map(function(c) {
+          return '<button type="button" class="kkey" data-k="' + escapeHtml(c) + '" tabindex="-1">' + escapeHtml(c) + '</button>';
+        }).join("");
+      });
+    }
+    function renderBoxes() {
+      var el = document.getElementById(inTest() ? "testBoxes" : "letterBoxes");
+      var w = normWord(activeWord() || "");
+      var html = "";
+      for (var i = 0; i < w.length; i++) {
+        var ch = typed.charAt(i);
+        html += '<div class="lbox' + (ch ? " filled" : "") + (i === typed.length ? " cur" : "") + '">' + escapeHtml(ch) + '</div>';
+      }
+      el.innerHTML = html;
+    }
+    function spellKey(ch) {
+      if (!inTest() && phase === "wait") return;
+      var w = activeWord();
+      if (!w) return;
+      if (typed.length >= normWord(w).length) return;
+      typed += String(ch).toLowerCase();
+      renderBoxes();
+    }
+    function spellBack() {
+      if (!inTest() && phase === "wait") return;
+      typed = typed.slice(0, -1);
+      renderBoxes();
+    }
+
+    function scheduleNext(ms) {
+      clearTimeout(autoNextTimer);
+      autoNextTimer = setTimeout(pickNextWord, ms);
+    }
+    function checkSpelling() {
+      if (!currentWord || phase === "wait" || !typed.length) return;
+      var ok = typed === normWord(currentWord);
+      var bigEl = document.getElementById("currentWordDisplay");
+      if (phase === "try") {
+        if (ok) {
+          var result = peeked ? "maybe" : "got";
+          recordResult(result);
+          var stars = progressData.mastery[currentWord.toLowerCase()] || 0;
+          if (result === "maybe") setFeedback("Right! No star because you peeked.", "ok");
+          else setFeedback(stars >= 3 ? "Correct! Mastered, 3 stars!" : "Correct! +1 star", "ok");
+          phase = "wait";
+          scheduleNext(1400);
+        } else {
+          recordResult("miss");
+          phase = "fix";
+          typed = "";
+          bigEl.style.display = "flex";
+          setFeedback("Not quite. Look at the word, then type it again.", "bad");
+          renderBoxes();
+        }
+      } else {
+        if (ok) {
+          setFeedback("Nice job! Let's keep going.", "ok");
+          phase = "wait";
+          scheduleNext(1000);
+        } else {
+          typed = "";
+          renderBoxes();
+          setFeedback("Look at each letter and try again.", "bad");
+        }
+      }
+    }
+
+    // A real keyboard works too (tablet with a keyboard, laptop).
+    document.addEventListener("keydown", function(e) {
+      var t = e.target;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      if (document.querySelector(".modal-backdrop.open")) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var overlayOpen = document.getElementById("testOverlay").classList.contains("open");
+      if (overlayOpen && !inTest()) return;
+      if (e.key === "Backspace") { e.preventDefault(); spellBack(); }
+      else if (e.key === "Enter") {
+        if (t && t.tagName === "BUTTON") return;
+        e.preventDefault();
+        if (inTest()) submitTest(); else checkSpelling();
+      }
+      else if (/^[a-zA-Z'\-]$/.test(e.key)) { spellKey(e.key); }
+    });
+    buildKeyboard("kbdMain");
+    buildKeyboard("kbdTest");
+
+    function triggerCelebration() {
+      var layer = document.getElementById("celebrationLayer");
+      var titles = ["10 WORDS READ!", "SUPER READER STAR!", "AWESOME READING!", "WORD CHAMPION!"];
+      var title = titles[celebIndex % titles.length];
+      celebIndex += 1;
+      layer.innerHTML = '<div class="celeb-banner"><div style="font-size:1.45rem;font-weight:900;color:#db2777;">' + title + '</div><div style="font-size:0.9rem;font-weight:700;color:#475569;margin-top:4px;">' + streakCount + ' Words Completed!</div></div>';
+      setTimeout(function() { layer.innerHTML = ""; }, 1650);
+    }
+
+    function toggleCeleb() {
+      celebOn = !celebOn;
+      var btn = document.getElementById("celebToggleBtn");
+      btn.textContent = "Party: " + (celebOn ? "ON" : "OFF");
+      btn.className = "pill" + (celebOn ? " active" : "");
+    }
+
+    function openListsModal() {
+      document.getElementById("listsModalTitle").textContent = "Word Lists (" + kidName + ")";
+      document.getElementById("listsModal").classList.add("open");
+      renderSavedLists();
+    }
+
+    function renderSavedLists() {
+      var box = document.getElementById("savedListsContainer");
+      if (!allLists.length) {
+        box.innerHTML = '<div style="text-align:center;color:var(--muted);font-weight:700;padding:14px;">No lists yet. Add one above.</div>';
+        return;
+      }
+      box.innerHTML = allLists.map(function(l) {
+        var canDelete = true;
+        var isSel = selectedListIds.indexOf(l.id) !== -1;
+        return '<div class="list-item">' +
+          '<label style="display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;">' +
+            '<input type="checkbox" ' + (isSel ? 'checked' : '') + ' onchange="toggleListFromModal(\'' + l.id + '\')" style="width:20px;height:20px;" />' +
+            '<div>' +
+              '<div style="font-weight:800;">' + escapeHtml(l.title) + (l.is_shared ? ' <span class="tag-shared">Shared</span>' : '') + '</div>' +
+              '<div style="font-size:0.8rem;color:var(--muted);">' + l.words.length + ' words</div>' +
+            '</div>' +
+          '</label>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button class="pill active" onclick="soloListFromModal(\'' + l.id + '\')">Solo</button>' +
+            '<button class="pill" onclick="editList(\'' + l.id + '\')">Edit</button>' +
+            (canDelete ? '<button class="pill" style="color:#b91c1c;" onclick="deleteList(\'' + l.id + '\')">Del</button>' : '') +
+          '</div>' +
+        '</div>';
+      }).join("");
+    }
+
+    function toggleListFromModal(id) {
+      toggleListSelection(id);
+      renderSavedLists();
+    }
+
+    function soloListFromModal(id) {
+      selectedListIds = [id];
+      saveSelectedLists();
+      renderListChips();
+      closeModal("listsModal");
+    }
+
+    var editingListId = null;
+
+    function resetListForm() {
+      editingListId = null;
+      document.getElementById("newListTitle").value = "";
+      document.getElementById("newListWords").value = "";
+      document.getElementById("newListWords").rows = 3;
+      document.getElementById("shareListCheck").checked = false;
+      document.getElementById("scanStatus").style.display = "none";
+      document.getElementById("scanOrderRow").style.display = "none";
+      document.getElementById("listFormHeading").textContent = "Add New Word List";
+      document.getElementById("saveListBtn").textContent = "Save Word List";
+      document.getElementById("cancelListEditBtn").style.display = "none";
+    }
+
+    function editList(id) {
+      var l = allLists.filter(function(x) { return x.id === id; })[0];
+      if (!l) return;
+      editingListId = id;
+      document.getElementById("newListTitle").value = l.title;
+      var ta = document.getElementById("newListWords");
+      ta.value = l.words.join("\n");
+      ta.rows = Math.max(4, Math.min(14, l.words.length + 1));
+      document.getElementById("shareListCheck").checked = !!l.is_shared;
+      document.getElementById("scanStatus").style.display = "none";
+      document.getElementById("scanOrderRow").style.display = "none";
+      document.getElementById("listFormHeading").textContent = "Editing: " + l.title + " (one word per line, in practice order)";
+      document.getElementById("saveListBtn").textContent = "Save Changes";
+      document.getElementById("cancelListEditBtn").style.display = "block";
+      document.getElementById("listFormHeading").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function createNewList() {
+      var title = document.getElementById("newListTitle").value.trim();
+      var raw = document.getElementById("newListWords").value;
+      var isShared = document.getElementById("shareListCheck").checked;
+      var words = raw.split(/[\n,]+/).map(function(w) { return w.trim(); }).filter(Boolean);
+      if (!title || !words.length) {
+        alert("Please enter a list name and at least one word.");
+        return;
+      }
+      var existing = editingListId ? allLists.filter(function(x) { return x.id === editingListId; })[0] : null;
+      var wasShared = !!(existing && existing.is_shared);
+      // A list that came from the built-in set or from another family is saved as your own copy.
+      var inPlace = existing && existing.id.indexOf("starter_") !== 0 && (!existing.family_code || existing.family_code === familyCode);
+      var obj;
+
+      if (inPlace) {
+        existing.title = title;
+        existing.words = words;
+        existing.is_shared = isShared;
+        existing.updated_at = new Date().toISOString();
+        if (!existing.family_code && familyCode) existing.family_code = familyCode;
+        obj = existing;
+      } else {
+        obj = {
+          id: "list_" + Date.now(),
+          family_code: familyCode || null,
+          kid_name: isGuest ? null : activeKid,
+          title: title,
+          words: words,
+          is_shared: isShared,
+          updated_at: new Date().toISOString()
+        };
+        allLists.push(obj);
+        if (existing) {
+          allLists = allLists.filter(function(x) { return x.id !== existing.id; });
+          if (hiddenListIds.indexOf(existing.id) === -1) hiddenListIds.push(existing.id);
+          saveHidden();
+          selectedListIds = selectedListIds.map(function(i) { return i === existing.id ? obj.id : i; });
+        } else {
+          selectedListIds = [obj.id];
+        }
+      }
+      localStorage.setItem("ls_word_lists", JSON.stringify(allLists));
+      saveSelectedLists();
+
+      if (familyCode || isShared || wasShared) {
+        fetch(SUPABASE_URL + "/rest/v1/suite_lists", {
+          method: "POST",
+          headers: sbHeaders({ "Content-Type": "application/json",
+            "Prefer": "resolution=merge-duplicates" }),
+          body: JSON.stringify(obj)
+        }).catch(function() {});
+      }
+
+      resetListForm();
+      renderListChips();
+      renderSavedLists();
+      pickNextWord();
+    }
+
+    function removeList(l) {
+      allLists = allLists.filter(function(x) { return x.id !== l.id; });
+      if (hiddenListIds.indexOf(l.id) === -1) hiddenListIds.push(l.id);
+      saveHidden();
+      localStorage.setItem("ls_word_lists", JSON.stringify(allLists));
+      // Only remove from the cloud if it belongs to this family. Other families' shared
+      // lists are just hidden on this device.
+      if (familyCode && l.family_code === familyCode && l.id.indexOf("starter_") !== 0) {
+        fetch(SUPABASE_URL + "/rest/v1/suite_lists?id=eq." + encodeURIComponent(l.id), {
+          method: "DELETE",
+          headers: sbHeaders()
+        }).catch(function() {});
+      }
+    }
+
+    function deleteList(id) {
+      var l = allLists.filter(function(x) { return x.id === id; })[0];
+      if (!l) return;
+      if (!confirm('Delete the list "' + l.title + '"?')) return;
+      removeList(l);
+      renderListChips();
+      renderSavedLists();
+    }
+
+    function deleteAllLists() {
+      if (!allLists.length) return;
+      if (!confirm("Delete ALL " + allLists.length + " word lists? Star progress is kept, but the lists will be gone.")) return;
+      allLists.slice().forEach(removeList);
+      selectedListIds = [];
+      saveSelectedLists();
+      renderListChips();
+      renderSavedLists();
+    }
+
+
+    // ---------- Scan words from a photo (runs in the browser; the photo is not uploaded) ----------
+    var TESS_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+    var tessLoading = null;
+    var scanWordsRaw = [];
+    var scanOrder = "cols";
+
+    function loadTesseract() {
+      if (window.Tesseract) return Promise.resolve();
+      if (tessLoading) return tessLoading;
+      tessLoading = new Promise(function(resolve, reject) {
+        var el = document.createElement("script");
+        el.src = TESS_URL;
+        el.onload = resolve;
+        el.onerror = function() {
+          tessLoading = null;
+          reject(new Error("Could not load the photo reader. It needs an internet connection."));
+        };
+        document.head.appendChild(el);
+      });
+      return tessLoading;
+    }
+
+    function setScanStatus(msg, isErr) {
+      var el = document.getElementById("scanStatus");
+      el.style.display = msg ? "block" : "none";
+      el.className = "scan-status" + (isErr ? " err" : "");
+      el.textContent = msg || "";
+    }
+
+    // Turn the photo into clean black text on white. This is what makes phone photos readable:
+    // it evens out shadows and uneven lighting before the text reader looks at it.
+    function binarizeGray(gray, w, h) {
+      var integral = new Uint32Array((w + 1) * (h + 1));
+      for (var y = 0; y < h; y++) {
+        var rowSum = 0;
+        for (var x = 0; x < w; x++) {
+          rowSum += gray[y * w + x];
+          integral[(y + 1) * (w + 1) + (x + 1)] = integral[y * (w + 1) + (x + 1)] + rowSum;
+        }
+      }
+      var r = Math.max(8, Math.round(Math.min(w, h) / 28));
+      var out = new Uint8ClampedArray(w * h);
+      for (var y2 = 0; y2 < h; y2++) {
+        var y0 = Math.max(0, y2 - r), y1 = Math.min(h, y2 + r + 1);
+        for (var x2 = 0; x2 < w; x2++) {
+          var x0 = Math.max(0, x2 - r), x1 = Math.min(w, x2 + r + 1);
+          var sum = integral[y1 * (w + 1) + x1] - integral[y0 * (w + 1) + x1] - integral[y1 * (w + 1) + x0] + integral[y0 * (w + 1) + x0];
+          var mean = sum / ((x1 - x0) * (y1 - y0));
+          out[y2 * w + x2] = gray[y2 * w + x2] < mean * 0.82 ? 0 : 255;
+        }
+      }
+      return out;
+    }
+
+    function photoToCanvas(file) {
+      return new Promise(function(resolve, reject) {
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function() {
+          try {
+            var scale = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight));
+            var c = document.createElement("canvas");
+            c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            var ctx = c.getContext("2d");
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(url);
+            var id = ctx.getImageData(0, 0, c.width, c.height);
+            var d = id.data;
+            var gray = new Uint8ClampedArray(c.width * c.height);
+            for (var i = 0, j = 0; j < gray.length; i += 4, j++) {
+              gray[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            }
+            var bin = binarizeGray(gray, c.width, c.height);
+            for (var k = 0, m = 0; m < bin.length; k += 4, m++) {
+              d[k] = d[k + 1] = d[k + 2] = bin[m];
+              d[k + 3] = 255;
+            }
+            ctx.putImageData(id, 0, 0);
+            resolve(c);
+          } catch (err) {
+            reject(err);
+          }
+        };
+        img.onerror = function() {
+          URL.revokeObjectURL(url);
+          reject(new Error("Could not open that photo. Try taking it again, or pick a JPG or PNG."));
+        };
+        img.src = url;
+      });
+    }
+
+    function scanLogger(m) {
+      if (!m) return;
+      var st = m.status || "";
+      var pct = Math.round((m.progress || 0) * 100);
+      if (st === "recognizing text") setScanStatus("Reading words... " + pct + "%");
+      else if (st.indexOf("loading") === 0) setScanStatus("Downloading the photo reader (first time only, can take a minute)... " + pct + "%");
+      else if (st.indexOf("initializ") === 0) setScanStatus("Getting ready...");
+    }
+
+    function scanPhoto(input) {
+      var file = input.files && input.files[0];
+      input.value = "";
+      if (!file) return;
+      document.getElementById("scanOrderRow").style.display = "none";
+      setScanStatus("Loading the photo reader...");
+      var worker = null;
+      var canvasRef = null;
+      loadTesseract().then(function() {
+        setScanStatus("Preparing photo...");
+        return photoToCanvas(file);
+      }).then(function(canvas) {
+        canvasRef = canvas;
+        setScanStatus("Getting ready...");
+        return Tesseract.createWorker("eng", 1, { logger: scanLogger });
+      }).then(function(w) {
+        worker = w;
+        // Block mode reads lists and columns best.
+        return worker.setParameters({ tessedit_pageseg_mode: "6" });
+      }).then(function() {
+        return worker.recognize(canvasRef);
+      }).then(function(result) {
+        var found = extractScanWords(result && result.data);
+        if (found.length >= 3) return found;
+        // Very few words: try again in scattered-words mode.
+        setScanStatus("Trying another way...");
+        return worker.setParameters({ tessedit_pageseg_mode: "11" }).then(function() {
+          return worker.recognize(canvasRef);
+        }).then(function(result2) {
+          var found2 = extractScanWords(result2 && result2.data);
+          return found2.length > found.length ? found2 : found;
+        });
+      }).then(function(found) {
+        scanWordsRaw = found;
+        if (!scanWordsRaw.length) {
+          setScanStatus("I could not find any words in that photo. Try again in good light, filling the camera with just the word list and holding it straight above the page. Or type the words in the box below.", true);
+          return;
+        }
+        // Auto: use columns if the page really has 2 or more, otherwise top-to-bottom.
+        scanOrder = layoutColumns(scanWordsRaw).count >= 2 ? "cols" : "rows";
+        applyScanOrder();
+        if (!document.getElementById("newListTitle").value.trim()) {
+          document.getElementById("newListTitle").value = "Scanned Words";
+        }
+        document.getElementById("scanOrderRow").style.display = "block";
+      }).catch(function(err) {
+        var msg = (err && err.message) ? err.message : String(err || "");
+        setScanStatus("Could not read that photo (" + msg + "). You can still type the words in the box below.", true);
+      }).then(function() {
+        if (worker) { try { worker.terminate(); } catch (e) {} }
+      });
+    }
+
+    function extractScanWords(data) {
+      var out = [];
+      ((data && data.words) || []).forEach(function(w) {
+        var t = String(w.text || "").replace(/[^A-Za-z'\u2019]/g, "");
+        if (!t || !w.bbox) return;
+        if (t.length === 1 && !/^[aAI]$/.test(t)) return;   // "a" and "I" are real sight words
+        if ((w.confidence || 0) < 50) return;
+        out.push({
+          text: t === "I" ? "I" : t.toLowerCase(),
+          x0: w.bbox.x0, x1: w.bbox.x1, y0: w.bbox.y0, y1: w.bbox.y1,
+          cy: (w.bbox.y0 + w.bbox.y1) / 2
+        });
+      });
+      return out;
+    }
+
+    function medianHeight(ws) {
+      var hs = ws.map(function(w) { return w.y1 - w.y0; }).sort(function(a, b) { return a - b; });
+      return hs.length ? Math.max(8, hs[Math.floor(hs.length / 2)]) : 20;
+    }
+
+    // Left column first, top to bottom, then the next column.
+    function layoutColumns(ws) {
+      var gap = medianHeight(ws) * 0.8;
+      var sorted = ws.slice().sort(function(a, b) { return a.x0 - b.x0; });
+      var cols = [];
+      sorted.forEach(function(w) {
+        var c = cols[cols.length - 1];
+        if (c && w.x0 <= c.x1 + gap) {
+          c.items.push(w);
+          c.x1 = Math.max(c.x1, w.x1);
+        } else {
+          cols.push({ x1: w.x1, items: [w] });
+        }
+      });
+      var list = [];
+      cols.forEach(function(c) {
+        c.items.sort(function(a, b) { return a.y0 - b.y0; });
+        list = list.concat(c.items);
+      });
+      return { count: cols.length, list: list };
+    }
+
+    // Top row first, left to right, then the next row.
+    function layoutRows(ws) {
+      var tol = medianHeight(ws) * 0.6;
+      var sorted = ws.slice().sort(function(a, b) { return a.cy - b.cy; });
+      var lines = [];
+      sorted.forEach(function(w) {
+        var ln = lines[lines.length - 1];
+        if (ln && Math.abs(w.cy - ln.cy) <= tol) {
+          ln.items.push(w);
+          ln.cy = (ln.cy * (ln.items.length - 1) + w.cy) / ln.items.length;
+        } else {
+          lines.push({ cy: w.cy, items: [w] });
+        }
+      });
+      var list = [];
+      lines.forEach(function(ln) {
+        ln.items.sort(function(a, b) { return a.x0 - b.x0; });
+        list = list.concat(ln.items);
+      });
+      return list;
+    }
+
+    function setScanOrder(mode) {
+      scanOrder = mode;
+      applyScanOrder();
+    }
+
+    function applyScanOrder() {
+      var ordered = scanOrder === "cols" ? layoutColumns(scanWordsRaw).list : layoutRows(scanWordsRaw);
+      var seen = {};
+      var words = [];
+      ordered.forEach(function(w) {
+        var k = w.text.toLowerCase();
+        if (!seen[k]) { seen[k] = true; words.push(w.text); }
+      });
+      document.getElementById("newListWords").value = words.join("\n");
+      document.getElementById("orderColsBtn").className = "pill" + (scanOrder === "cols" ? " active" : "");
+      document.getElementById("orderRowsBtn").className = "pill" + (scanOrder === "rows" ? " active" : "");
+      setScanStatus("Found " + words.length + " words. Check the list below, fix anything that looks wrong, then tap Save Word List. Words are saved in this order, so the first ones are practiced first.");
+    }
+
+    function openMasteryModal() {
+      var words = getCombinedWords();
+      document.getElementById("masteryModalTitle").textContent = kidName + ": Active Pool (" + words.length + " words)";
+      document.getElementById("masteryModal").classList.add("open");
+      var grid = document.getElementById("masteryGrid");
+      var inFocus = {};
+      getFocusWords(words).forEach(function(w) { inFocus[w.toLowerCase()] = true; });
+      var rows = words.map(function(w) {
+        var key = w.toLowerCase();
+        var s = progressData.mastery[key] || 0;
+        var info = trickyInfo(key);
+        return { w: w, key: key, s: s, info: info, level: trickyLevel(info, s) };
+      });
+      var flagged = rows.filter(function(r) { return r.level; }).sort(trickySort);
+      document.getElementById("trickyBox").innerHTML = trickyBoxHtml(flagged.map(function(r) {
+        return { label: escapeHtml(r.w), info: r.info, level: r.level };
+      }), "words");
+      var list = trickyOnly ? flagged : rows;
+      grid.innerHTML = list.map(function(r) {
+        var s = r.s;
+        var cls = s >= 3 ? "word-cell m3" : (s > 0 ? "word-cell m12" : "word-cell");
+        if (focusSize > 0 && inFocus[r.key]) cls += " infocus";
+        if (r.level) cls += " " + r.level;
+        var starsTxt = "";
+        for (var i = 0; i < 3; i++) starsTxt += (i < s ? "*" : "-");
+        var badge = r.level ? '<div class="miss-badge">' + trickyBadge(r.info) + '</div>' : "";
+        return '<div class="' + cls + '"><div>' + escapeHtml(r.w) + '</div><div style="color:#d97706;font-size:0.8rem;">' + starsTxt + '</div>' + badge + '</div>';
+      }).join("");
+    }
+
+    function resetMastery() {
+      var words = getCombinedWords();
+      if (confirm("Reset mastery stars for all words in the currently selected lists?")) {
+        words.forEach(function(w) {
+          delete progressData.mastery[w.toLowerCase()];
+        });
+        saveProgress();
+        openMasteryModal();
+        pickNextWord();
+      }
+    }
+
+    function openReportModal() {
+      document.getElementById("reportModal").classList.add("open");
+      var tbody = document.getElementById("reportTableBody");
+      var days = Object.keys(progressData.daily_logs || {}).sort().reverse();
+      if (!days.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px;">No spelling practiced yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = days.map(function(d) {
+        var r = progressData.daily_logs[d];
+        var mins = Math.max(1, Math.round((r.totalMs || 0) / 60000));
+        return '<tr><td><strong>' + d + '</strong></td><td>' + mins + ' min</td><td style="color:#059669;font-weight:800;">' + r.right + '</td><td style="color:#d97706;font-weight:700;">' + ((r.maybe || 0) + (r.wrong || 0)) + '</td></tr>';
+      }).join("");
+    }
+
+
+    // ---------- Test mode: run through everything once, then see right and wrong ----------
+    // A test only checks. It does not change stars.
+    var TEST_KEY = "ls_tests_" + activeKid + "_spell";
+    var testShuffle = false;
+    var test = null;   // { items: [], answers: [], idx: 0, retest: false }
+    var lastResult = null;
+
+    function tEsc(s) {
+      return String(s).replace(/[&<>"']/g, function(m) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]; });
+    }
+    function loadTests() {
+      try { return JSON.parse(localStorage.getItem(TEST_KEY) || "[]") || []; } catch (e) { return []; }
+    }
+    function shuffleArr(a) {
+      a = a.slice();
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+    function showPanel(id) {
+      ["testStart", "testRun", "testResults"].forEach(function(p) {
+        document.getElementById(p).style.display = (p === id ? "block" : "none");
+      });
+    }
+    function openTest() {
+      document.getElementById("testOverlay").classList.add("open");
+      window.scrollTo(0, 0);
+      showTestStart();
+    }
+    function exitTest() {
+      if (test && test.idx < test.items.length && test.answers.length > 0) {
+        if (!confirm("Stop this test? Your answers so far will not be saved.")) return;
+      }
+      test = null;
+      document.getElementById("testOverlay").classList.remove("open");
+    }
+    function renderOrderRow() {
+      var row = document.getElementById("testOrderRow");
+      row.innerHTML = "";
+      [[false, "List order (easiest first)"], [true, "Shuffled"]].forEach(function(o) {
+        var b = document.createElement("button");
+        b.className = "pill" + (testShuffle === o[0] ? " active" : "");
+        b.textContent = o[1];
+        b.onclick = function() { testShuffle = o[0]; renderOrderRow(); };
+        row.appendChild(b);
+      });
+    }
+    function showTestStart() {
+      test = null;
+      showPanel("testStart");
+      document.getElementById("testProgressPill").textContent = kidName;
+      renderOrderRow();
+      renderTestStartInfo();
+      var past = loadTests().slice(0, 5);
+      document.getElementById("testHistory").innerHTML = past.length ? past.map(function(r) {
+        return '<div class="t-hist">' + tEsc(r.date) + ' &bull; ' + tEsc(r.label) + ' &bull; <strong>' + r.correct + ' / ' + r.total + '</strong>' +
+          (r.missed && r.missed.length ? '<small>Missed: ' + r.missed.map(tEsc).join(", ") + '</small>' : '') + '</div>';
+      }).join("") : '<div class="t-sub">No tests yet.</div>';
+    }
+    function startTest(onlyItems) {
+      var items = onlyItems || getTestItems();
+      if (!items.length) return;
+      test = { items: testShuffle || onlyItems ? shuffleArr(items) : items.slice(), answers: [], idx: 0, retest: !!onlyItems };
+      showPanel("testRun");
+      renderTestItem();
+    }
+    function renderTestItem() {
+      var n = test.items.length;
+      document.getElementById("testProgressPill").textContent = (test.idx + 1) + " / " + n;
+      document.getElementById("testBar").style.width = Math.round(test.idx / n * 100) + "%";
+      paintTestItem(test.items[test.idx]);
+    }
+    function answerTest(ok) {
+      if (!test || test.idx >= test.items.length) return;
+      test.answers.push(ok);
+      test.idx += 1;
+      if (test.idx >= test.items.length) finishTest(); else renderTestItem();
+    }
+    function undoTest() {
+      if (!test || !test.answers.length) return;
+      if (test.idx >= test.items.length) return;
+      test.answers.pop();
+      test.idx -= 1;
+      renderTestItem();
+    }
+    function finishTest() {
+      var right = [], missed = [];
+      test.items.forEach(function(it, i) { (test.answers[i] ? right : missed).push(it); });
+      missed.forEach(function(it) { recordMiss(String(it).toLowerCase(), "w"); });
+      if (missed.length) saveProgress();
+      var label = testLabel() + (test.retest ? " (retest)" : "");
+      lastResult = { date: todayKey(), label: label, total: test.items.length, correct: right.length,
+                     missedItems: missed, missed: missed.map(fmtTestItem), right: right.map(fmtTestItem) };
+      if (!test.retest) {
+        var hist = loadTests();
+        hist.unshift({ date: lastResult.date, label: label, total: lastResult.total, correct: lastResult.correct, missed: lastResult.missed });
+        localStorage.setItem(TEST_KEY, JSON.stringify(hist.slice(0, 30)));
+      }
+      test = null;
+      showPanel("testResults");
+      document.getElementById("testProgressPill").textContent = "Finished";
+      document.getElementById("resultTitle").textContent = label;
+      document.getElementById("resultScore").textContent = lastResult.correct + " / " + lastResult.total;
+      document.getElementById("resultPct").textContent = Math.round(lastResult.correct / lastResult.total * 100) + "%";
+      document.getElementById("resultMissed").innerHTML = lastResult.missed.length
+        ? lastResult.missed.map(function(x) { return '<span class="t-chip no">' + tEsc(x) + '</span>'; }).join("")
+        : '<span class="t-sub" style="margin:0;">None, perfect!</span>';
+      document.getElementById("resultRight").innerHTML = lastResult.right.length
+        ? lastResult.right.map(function(x) { return '<span class="t-chip ok">' + tEsc(x) + '</span>'; }).join("")
+        : '<span class="t-sub" style="margin:0;">None this time.</span>';
+      document.getElementById("retestBtn").style.display = lastResult.missed.length ? "block" : "none";
+    }
+    function retestMissed() {
+      if (lastResult && lastResult.missedItems.length) startTest(lastResult.missedItems);
+    }
+    function copyTestResults() {
+      if (!lastResult) return;
+      var text = kidName + " - " + lastResult.label + " - " + lastResult.date + ": " + lastResult.correct + "/" + lastResult.total +
+        (lastResult.missed.length ? "\nMissed: " + lastResult.missed.join(", ") : "\nNo misses");
+      function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(fallback); else fallback();
+      alert("Copied!");
+    }
+
+    function getTestItems() { testTyped = {}; return getCombinedWords(); }
+    function testLabel() {
+      var names = allLists.filter(function(l) { return selectedListIds.indexOf(l.id) !== -1; }).map(function(l) { return l.title; });
+      return names.length ? names.join(" + ") : "Spelling";
+    }
+    function renderTestStartInfo() {
+      var words = getTestItems();
+      document.getElementById("testStartInfo").textContent = words.length
+        ? words.length + " words from: " + testLabel() + ". She hears each word and types it. Stars don't change during a test."
+        : "Pick or add a word list first.";
+      document.getElementById("testStartBtn").disabled = !words.length;
+    }
+    function paintTestItem(w) {
+      typed = "";
+      document.getElementById("testPrompt").textContent = "Spell the word you hear";
+      var itemEl = document.getElementById("testItem");
+      itemEl.textContent = "";
+      itemEl.style.minHeight = "10px";
+      document.getElementById("testCue").textContent = "";
+      renderExtraKeys();
+      renderBoxes();
+      if (!speechOK()) {
+        // No voice on this device: show the word for a moment, then hide it.
+        itemEl.textContent = w;
+        itemEl.style.minHeight = "";
+        setTimeout(function() { if (test && test.items[test.idx] === w) itemEl.textContent = ""; }, 2500);
+      } else {
+        setTimeout(speakWord, 250);
+      }
+    }
+    function submitTest() {
+      if (!inTest() || !typed.length) return;
+      var w = test.items[test.idx];
+      testTyped[w] = typed;
+      answerTest(typed === normWord(w));
+    }
+    var testTyped = {};
+    function fmtTestItem(w) {
+      var t = testTyped[w];
+      return (t && t !== normWord(w)) ? (w + ' (wrote "' + t + '")') : w;
+    }
+
+    // ---------- Hold-to-mark and undo: a stray tap can't change mastery ----------
+    var gradeHistory = [];
+    var forcedItem = null;
+    var gradeToastTimer = null;
+
+    function showGradeToast(msg) {
+      var el = document.getElementById("gradeToast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(gradeToastTimer);
+      gradeToastTimer = setTimeout(function() { el.style.display = "none"; }, 2600);
+    }
+    function updateUndoBtn() {
+      var b = document.getElementById("undoBtn");
+      b.disabled = !gradeHistory.length;
+      b.style.opacity = gradeHistory.length ? "1" : "0.5";
+    }
+    function gradeLabel(r) { return r === "got" ? "Correct" : (r === "maybe" ? "Peeked" : "Missed"); }
+
+
+    function kidNext() { clearTimeout(autoNextTimer); pickNextWord(); }
+
+    function streakText() {
+      return (streakCount === 0 ? 0 : (streakCount % 10 === 0 ? 10 : streakCount % 10)) + " / 10";
+    }
+    function undoGrade() {
+      var g = gradeHistory.pop();
+      if (!g) return;
+      clearTimeout(autoNextTimer);
+      if (g.had) progressData.mastery[g.key] = g.prev; else delete progressData.mastery[g.key];
+      var log = progressData.daily_logs[g.day];
+      if (log) {
+        log.totalMs = Math.max(0, (log.totalMs || 0) - g.elapsed);
+        if (g.result === "got") log.right = Math.max(0, (log.right || 0) - 1);
+        else if (g.result === "maybe") log.maybe = Math.max(0, (log.maybe || 0) - 1);
+        else log.wrong = Math.max(0, (log.wrong || 0) - 1);
+      }
+      if (g.result === "maybe") removeMiss(g.key, "m", g.day);
+      else if (g.result !== "got") removeMiss(g.key, "w", g.day);
+      streakCount = g.prevStreak;
+      document.getElementById("streakDisplay").textContent = streakText();
+      saveProgress();
+      forcedItem = g.item;
+      pickNextWord();
+      updateUndoBtn();
+      showGradeToast("Undid: " + gradeLabel(g.result) + " for " + g.display);
+      renderStars();
+    }
+    updateUndoBtn();
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    renderFocusPills();
+    renderListChips();
+    syncListsFromCloud();
+  </script>
+</body>
+</html>

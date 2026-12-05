@@ -1,7 +1,7 @@
 {
   "name": "Learning Games",
   "short_name": "Learning",
-  "description": "Sight words, alphabet, counting, math facts, multiplication and division, and a reading log.",
+  "description": "Sight words, alphabet, counting, math facts, multiplication and division, spelling, phonics, and a reading log.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

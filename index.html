@@ -247,6 +247,28 @@
         <span class="badge" style="background:#fce7f3;color:#be185d;">Reading &bull; Custom Lists</span>
       </a>
 
+      <a class="game-card" href="spelling.html">
+        <div>
+          <div class="game-icon" style="background: linear-gradient(135deg, #8b5cf6, #6d28d9);">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="10" x2="6.01" y2="10"/><line x1="10" y1="10" x2="10.01" y2="10"/><line x1="14" y1="10" x2="14.01" y2="10"/><line x1="18" y1="10" x2="18.01" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/></svg>
+          </div>
+          <h2>Spelling</h2>
+          <p>Hear a word or copy it, then type it on a QWERTY keyboard. Use the weekly word list and earn 3-star mastery.</p>
+        </div>
+        <span class="badge" style="background:#ede9fe;color:#6d28d9;">Weekly Words &bull; Typing</span>
+      </a>
+
+      <a class="game-card" href="phonics.html">
+        <div>
+          <div class="game-icon" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+          </div>
+          <h2>Phonics: -ed &amp; -ing</h2>
+          <p>Which sound does -ed make, how to spell the new word (hop to hopping), and which ending fits the sentence.</p>
+        </div>
+        <span class="badge" style="background:#fef3c7;color:#b45309;">UFLI &bull; Endings</span>
+      </a>
+
       <a class="game-card" href="prek-counting.html">
         <div>
           <div class="game-icon" style="background: linear-gradient(135deg, #10b981, #059669);">
@@ -288,6 +310,8 @@
         <option value="prek-counting.html">Counting</option>
         <option value="math-facts.html">Math Facts</option>
         <option value="mult-div.html">Multiplication &amp; Division</option>
+        <option value="spelling.html">Spelling</option>
+        <option value="phonics.html">Phonics</option>
       </select>
       <button style="padding:12px 18px;border:none;border-radius:12px;background:#0f172a;color:#fff;font-weight:800;font-size:0.95rem;cursor:pointer;" onclick="lockToGame()">Lock to this game</button>
       <button style="padding:12px 18px;border:none;border-radius:12px;background:#e2e8f0;color:#1e293b;font-weight:800;font-size:0.95rem;cursor:pointer;margin-left:6px;" onclick="changePin()">Change PIN</button>
@@ -351,6 +375,8 @@
         <div class="stat-box"><div class="num" id="statMathMastered">0</div><div class="lbl">Math 3-Star Facts</div></div>
         <div class="stat-box"><div class="num" id="statMultMastered">0</div><div class="lbl">Mult &amp; Div 3-Star Facts</div></div>
         <div class="stat-box"><div class="num" id="statWordsMastered">0</div><div class="lbl">Words 3-Star Mastered</div></div>
+        <div class="stat-box"><div class="num" id="statSpellMastered">0</div><div class="lbl">Spelling 3-Star Words</div></div>
+        <div class="stat-box"><div class="num" id="statPhonMastered">0</div><div class="lbl">Phonics 3-Star Items</div></div>
         <div class="stat-box"><div class="num" id="statPrekMastered">0</div><div class="lbl">Pre-K Numbers Mastered</div></div>
         <div class="stat-box"><div class="num" id="statAlphaMastered">0</div><div class="lbl">Alphabet 3-Star Skills</div></div>
       </div>
@@ -383,7 +409,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var SUPABASE_KEY = "sb_publishable_lc7zRuRoptfWFULLvYEPbw_7aX0wgEW";
 
     var GUEST = "__guest__";
-    var APPS = ["math", "mult", "words", "prek", "alpha"];
+    var APPS = ["math", "mult", "words", "spell", "phon", "prek", "alpha"];
 
     // One-time cleanup of the old built-in "Player 1" default name.
     (function migrateLegacy() {
@@ -737,6 +763,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var math = getLocalProgress(kid, "math");
       var mult = getLocalProgress(kid, "mult");
       var words = getLocalProgress(kid, "words");
+      var spell = getLocalProgress(kid, "spell");
+      var phon = getLocalProgress(kid, "phon");
       var prek = getLocalProgress(kid, "prek");
       var alpha = getLocalProgress(kid, "alpha");
 
@@ -746,6 +774,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       document.getElementById("statMathMastered").textContent = countMastered(math.mastery);
       document.getElementById("statMultMastered").textContent = countMastered(mult.mastery);
       document.getElementById("statWordsMastered").textContent = countMastered(words.mastery);
+      document.getElementById("statSpellMastered").textContent = countMastered(spell.mastery);
+      document.getElementById("statPhonMastered").textContent = countMastered(phon.mastery);
       document.getElementById("statPrekMastered").textContent = countMastered(prek.mastery);
       document.getElementById("statAlphaMastered").textContent = countMastered(alpha.mastery);
 
@@ -770,6 +800,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       collectLogs(math.daily_logs, "Math Facts");
       collectLogs(mult.daily_logs, "Mult & Div Facts");
       collectLogs(words.daily_logs, "Sight Words");
+      collectLogs(spell.daily_logs, "Spelling");
+      collectLogs(phon.daily_logs, "Phonics");
       collectLogs(prek.daily_logs, "Pre-K Counting");
       collectLogs(alpha.daily_logs, "Alphabet");
 
